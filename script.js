@@ -88,3 +88,55 @@ function scrollByCard(direction) {
 
 if (prevBtn) prevBtn.addEventListener("click", () => scrollByCard(-1));
 if (nextBtn) nextBtn.addEventListener("click", () => scrollByCard(1));
+
+// Formulario de contacto -> /api/contacto (llega como mensaje directo a Kosmion)
+const contactForm = document.getElementById("contactForm");
+if (contactForm) {
+  contactForm.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const msg = document.getElementById("cfMsg");
+    const email = document.getElementById("cfEmail").value.trim();
+
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+      msg.textContent = "Ingresa un email válido.";
+      msg.className = "quote-form-msg error";
+      return;
+    }
+
+    const submitBtn = contactForm.querySelector("button[type=submit]");
+    submitBtn.disabled = true;
+    submitBtn.textContent = "Enviando...";
+    msg.textContent = "";
+    msg.className = "quote-form-msg";
+
+    try {
+      const resp = await fetch("/api/contacto", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          name: document.getElementById("cfCompany").value.trim(),
+          contactName: document.getElementById("cfContact").value.trim(),
+          email,
+          phone: document.getElementById("cfPhone").value.trim(),
+          rut: document.getElementById("cfRut").value.trim(),
+          message: document.getElementById("cfMessage").value.trim(),
+        }),
+      });
+      const data = await resp.json();
+      if (data.ok) {
+        msg.textContent = "¡Gracias! Recibimos tu mensaje, te contactaremos a la brevedad.";
+        msg.className = "quote-form-msg success";
+        contactForm.reset();
+      } else {
+        msg.textContent = data.error || "No pudimos enviar tu mensaje.";
+        msg.className = "quote-form-msg error";
+      }
+    } catch {
+      msg.textContent = "Error de conexión. Intenta nuevamente.";
+      msg.className = "quote-form-msg error";
+    } finally {
+      submitBtn.disabled = false;
+      submitBtn.textContent = "Enviar mensaje";
+    }
+  });
+}

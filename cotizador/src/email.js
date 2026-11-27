@@ -39,4 +39,35 @@ async function sendQuoteEmail(quote, pdfPath) {
   });
 }
 
-module.exports = { sendQuoteEmail };
+function escapeHtml(str) {
+  return String(str || "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+}
+
+// Mensaje del formulario de contacto del sitio -> llega directo a la
+// casilla del vendedor (company.salesperson.email), con reply-to al
+// email de quien escribió, para poder responder directamente.
+async function sendContactEmail({ name, contactName, email, phone, rut, message }, company) {
+  const resend = getClient();
+  const from = process.env.QUOTE_FROM_EMAIL || "Kosmion <cotizaciones@kosmion.cl>";
+
+  return resend.emails.send({
+    from,
+    to: company.salesperson.email,
+    replyTo: email,
+    subject: `Nuevo contacto desde kosmion.cl — ${name || contactName || email}`,
+    html: `
+      <p>Nuevo mensaje de contacto desde el sitio web:</p>
+      <ul>
+        <li><strong>Empresa:</strong> ${escapeHtml(name) || "-"}</li>
+        <li><strong>Contacto:</strong> ${escapeHtml(contactName) || "-"}</li>
+        <li><strong>Email:</strong> ${escapeHtml(email)}</li>
+        <li><strong>Teléfono:</strong> ${escapeHtml(phone) || "-"}</li>
+        <li><strong>Rut:</strong> ${escapeHtml(rut) || "-"}</li>
+      </ul>
+      <p><strong>Mensaje:</strong></p>
+      <p>${escapeHtml(message).replace(/\n/g, "<br/>") || "(sin mensaje)"}</p>
+    `,
+  });
+}
+
+module.exports = { sendQuoteEmail, sendContactEmail };
