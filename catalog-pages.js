@@ -151,17 +151,17 @@ function renderProductPage() {
           </div>
 
           <div class="action-stack">
-            <button type="button" class="btn btn-primary btn-block" id="receiveQuoteBtn">Recibir cotización</button>
+            <button type="button" class="btn btn-primary btn-block" id="addToCartBtn">Añadir a mis cotizaciones</button>
+            <button type="button" class="btn btn-outline btn-block" id="receiveQuoteBtn">Cotizar ahora</button>
             <div class="quote-form" id="quoteForm" hidden>
               <input type="text" id="qfCompany" placeholder="Nombre de la empresa" autocomplete="organization" />
               <input type="text" id="qfContact" placeholder="Nombre de contacto" autocomplete="name" />
               <input type="email" id="qfEmail" placeholder="Correo corporativo" autocomplete="email" required />
               <input type="tel" id="qfPhone" placeholder="Teléfono" autocomplete="tel" />
               <input type="text" id="qfRut" placeholder="Rut de la empresa" />
-              <button type="button" class="btn btn-primary btn-block" id="qfSubmit">Enviar cotización</button>
+              <button type="button" class="btn btn-glass-green btn-block" id="qfSubmit">Recibir</button>
               <p class="quote-form-msg" id="qfMsg"></p>
             </div>
-            <button type="button" class="btn btn-outline btn-block" id="addToCartBtn">Añadir a mi cotización</button>
             <button type="button" class="btn btn-block btn-disabled" disabled title="Próximamente">Comprar</button>
           </div>
 
@@ -250,7 +250,7 @@ function renderProductPage() {
       msg.className = "quote-form-msg error";
     } finally {
       submitBtn.disabled = false;
-      submitBtn.textContent = "Enviar cotización";
+      submitBtn.textContent = "Recibir";
     }
   });
 

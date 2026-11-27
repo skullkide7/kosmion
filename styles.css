@@ -678,6 +678,21 @@ footer { background: var(--brand-soft); padding-top: 72px; }
 }
 .btn-disabled:hover { transform: none; }
 
+.btn-glass-green {
+  background: rgba(255, 255, 255, 0.55);
+  -webkit-backdrop-filter: blur(10px);
+  backdrop-filter: blur(10px);
+  border: 2px solid #16a34a;
+  color: #16a34a;
+  transition: background 0.4s ease, color 0.3s ease, box-shadow 0.4s ease, border-color 0.3s ease;
+}
+.btn-glass-green:hover {
+  background: rgba(22, 163, 74, 0.92);
+  color: #fff;
+  border-color: #16a34a;
+  box-shadow: 0 10px 26px rgba(22, 163, 74, 0.35);
+}
+
 .quote-form {
   display: flex;
   flex-direction: column;
