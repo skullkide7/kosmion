@@ -711,6 +711,16 @@ footer { background: var(--brand-soft); padding-top: 72px; }
   background: #fff;
 }
 .quote-form input:focus { outline: 2px solid var(--brand); outline-offset: 1px; }
+.quote-form-title {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 700;
+  text-align: center;
+  color: var(--ink);
+  user-select: none;
+  -webkit-user-select: none;
+  cursor: default;
+}
 .quote-form-msg { font-size: 13.5px; margin: 0; }
 .quote-form-msg.success { color: #16a34a; font-weight: 600; }
 .quote-form-msg.error { color: #d61f1f; font-weight: 600; }
