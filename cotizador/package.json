@@ -1,0 +1,16 @@
+{
+  "name": "kosmion-cotizador",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Cotizador automático de Kosmion. Lee el catálogo desde ../products-data.js (única fuente de verdad, compartida con el sitio web) y genera cotizaciones en PDF con el mismo formato usado históricamente, enviándolas por correo al cliente.",
+  "main": "src/index.js",
+  "scripts": {
+    "test:quote": "node scripts/test-quote.js"
+  },
+  "dependencies": {
+    "dotenv": "^16.4.5",
+    "pdfkit": "^0.15.0",
+    "qrcode": "^1.5.4",
+    "resend": "^4.0.1"
+  }
+}

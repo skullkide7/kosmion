@@ -1,2 +1,5 @@
 .vercel
 .env*
+node_modules
+cotizador/output/*.pdf
+cotizador/data/counter.json

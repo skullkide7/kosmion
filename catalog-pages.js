@@ -73,7 +73,7 @@ function renderProductPage() {
 
   const [slug, prodSlug] = pathSegments();
   const meta = CONCEPT_META[slug];
-  const product = PRODUCTS.find((p) => p.concept === slug && productSlug(p) === prodSlug);
+  const product = findProduct(slug, prodSlug);
 
   if (!meta || !product) {
     root.innerHTML = `
@@ -90,7 +90,7 @@ function renderProductPage() {
 
   const oldPrice = oldPriceFor(product);
   const specs = CONCEPT_SPECS[slug] || [];
-  const code = "KOS-" + product.letter + String(PRODUCTS.indexOf(product) + 1).padStart(3, "0");
+  const code = productCode(product);
 
   root.innerHTML = `
     <div class="wrap">
@@ -146,8 +146,8 @@ function renderProductPage() {
           <div class="product-code">Código del producto: ${code}</div>
 
           <div class="delivery-box">
-            <div class="item"><svg class="icon"><use href="#i-truck"/></svg><span>Despacho a todo Chile mediante transporte asociado.</span></div>
-            <div class="item"><svg class="icon"><use href="#i-pin"/></svg><span>Retiro bajo coordinación en Santiago, Región Metropolitana.</span></div>
+            <div class="item"><svg class="icon"><use href="#i-truck"/></svg><span><strong>Tiempo de entrega: ${product.deliveryTime}.</strong> Despacho a todo Chile mediante transporte asociado.</span></div>
+            <div class="item"><svg class="icon"><use href="#i-pin"/></svg><span>Retiro bajo coordinación en Antofagasta, Chile.</span></div>
             <div class="item"><svg class="icon"><use href="#i-shield"/></svg><span>Instalación y puesta en marcha disponibles como servicio adicional.</span></div>
           </div>
         </div>
