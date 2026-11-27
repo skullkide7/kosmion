@@ -715,7 +715,7 @@ footer { background: var(--brand-soft); padding-top: 72px; }
   margin: 0;
   font-size: 15px;
   font-weight: 700;
-  text-align: center;
+  text-align: left;
   color: var(--ink);
   user-select: none;
   -webkit-user-select: none;

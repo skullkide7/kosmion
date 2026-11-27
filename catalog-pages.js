@@ -162,7 +162,8 @@ function renderProductPage() {
               <button type="button" class="btn btn-glass-green btn-block" id="qfSubmit">Recibir cotización</button>
               <p class="quote-form-msg" id="qfMsg"></p>
             </div>
-            <button type="button" class="btn btn-block btn-disabled" disabled title="Próximamente">Comprar</button>
+            <!-- Botón "Comprar" oculto hasta tener una cuenta para recibir pagos configurada.
+                 <button type="button" class="btn btn-block btn-disabled" disabled title="Próximamente">Comprar</button> -->
           </div>
 
           <ul class="specs-grid">
