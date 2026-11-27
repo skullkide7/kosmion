@@ -1,0 +1,11 @@
+{
+  "name": "kosmion",
+  "private": true,
+  "description": "Sitio web Kosmion (estático) + función serverless /api/cotizar que conecta el botón Cotizar con la app cotizador/.",
+  "workspaces": [
+    "cotizador"
+  ],
+  "dependencies": {
+    "@neondatabase/serverless": "^0.10.4"
+  }
+}

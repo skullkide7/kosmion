@@ -36,18 +36,23 @@ function renderCategoryPage() {
     .map((p) => {
       const oldPrice = oldPriceFor(p);
       return `
-        <a class="product-card" href="/${slug}/${productSlug(p)}">
-          <div class="product-photo concept-${slug}">
-            <span class="letter-badge">${p.letter}</span>
-            <svg class="icon"><use href="#${meta.icon}"/></svg>
-          </div>
-          <h4>Producto ${p.letter} · ${p.title}</h4>
-          <div class="product-price-row">
-            <span class="now">${CLP.format(p.price)}</span>
-            <span class="was">${CLP.format(oldPrice)}</span>
-            <span class="off">-40%</span>
-          </div>
-        </a>
+        <div class="product-card-wrap">
+          <a class="product-card" href="/${slug}/${productSlug(p)}">
+            <div class="product-photo concept-${slug}">
+              <span class="letter-badge">${p.letter}</span>
+              <svg class="icon"><use href="#${meta.icon}"/></svg>
+            </div>
+            <h4>Producto ${p.letter} · ${p.title}</h4>
+            <div class="product-price-row">
+              <span class="now">${CLP.format(p.price)}</span>
+              <span class="was">${CLP.format(oldPrice)}</span>
+              <span class="off">-40%</span>
+            </div>
+          </a>
+          <button type="button" class="quick-add-btn" data-category="${slug}" data-slug="${productSlug(p)}" aria-label="Añadir a mi cotización">
+            <svg class="icon"><use href="#i-cart"/></svg>
+          </button>
+        </div>
       `;
     })
     .join("");
@@ -65,6 +70,13 @@ function renderCategoryPage() {
       <div class="category-grid-products">${cardsHtml}</div>
     </div>
   `;
+
+  root.querySelectorAll(".quick-add-btn").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      addToCart(btn.dataset.category, btn.dataset.slug, 1);
+      showToast("Agregado a tu cotización");
+    });
+  });
 }
 
 function renderProductPage() {
@@ -133,10 +145,22 @@ function renderProductPage() {
               <span id="qtyValue">1</span>
               <button type="button" id="qtyPlus" aria-label="Sumar"><svg class="icon"><use href="#i-plus"/></svg></button>
             </div>
-            <a class="btn btn-primary" href="/#contacto" style="flex:1;min-width:220px;">Solicitar cotización</a>
             <button type="button" class="wishlist-btn" id="wishlistBtn" aria-label="Guardar en favoritos">
               <svg class="icon"><use href="#i-heart"/></svg>
             </button>
+          </div>
+
+          <div class="action-stack">
+            <button type="button" class="btn btn-primary btn-block" id="receiveQuoteBtn">Recibir cotización</button>
+            <div class="quote-form" id="quoteForm" hidden>
+              <input type="text" id="qfName" placeholder="Nombre o empresa" autocomplete="name" />
+              <input type="email" id="qfEmail" placeholder="Tu email" autocomplete="email" required />
+              <input type="tel" id="qfPhone" placeholder="Teléfono (opcional)" autocomplete="tel" />
+              <button type="button" class="btn btn-primary btn-block" id="qfSubmit">Enviar cotización</button>
+              <p class="quote-form-msg" id="qfMsg"></p>
+            </div>
+            <button type="button" class="btn btn-outline btn-block" id="addToCartBtn">Añadir a mi cotización</button>
+            <button type="button" class="btn btn-block btn-disabled" disabled title="Próximamente">Comprar</button>
           </div>
 
           <ul class="specs-grid">
@@ -171,6 +195,69 @@ function renderProductPage() {
       thumb.classList.add("active");
     });
   });
+
+  // Botón 1: Recibir cotización (de este único producto)
+  const receiveQuoteBtn = document.getElementById("receiveQuoteBtn");
+  const quoteForm = document.getElementById("quoteForm");
+  receiveQuoteBtn.addEventListener("click", () => {
+    quoteForm.hidden = false;
+    receiveQuoteBtn.hidden = true;
+    document.getElementById("qfEmail").focus();
+  });
+
+  document.getElementById("qfSubmit").addEventListener("click", async () => {
+    const msg = document.getElementById("qfMsg");
+    const email = document.getElementById("qfEmail").value.trim();
+    const name = document.getElementById("qfName").value.trim();
+    const phone = document.getElementById("qfPhone").value.trim();
+    const qty = parseInt(qtyValue.textContent, 10) || 1;
+
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+      msg.textContent = "Ingresa un email válido.";
+      msg.className = "quote-form-msg error";
+      return;
+    }
+
+    const submitBtn = document.getElementById("qfSubmit");
+    submitBtn.disabled = true;
+    submitBtn.textContent = "Enviando...";
+    msg.textContent = "";
+    msg.className = "quote-form-msg";
+
+    try {
+      const resp = await fetch("/api/cotizar", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          items: [{ category: slug, productSlug: prodSlug, quantity: qty }],
+          client: { name, email, phone },
+        }),
+      });
+      const data = await resp.json();
+      if (data.ok) {
+        msg.textContent = `Listo — te enviamos la cotización N° ${data.number} a ${email}.`;
+        msg.className = "quote-form-msg success";
+      } else {
+        msg.textContent = data.error || "No pudimos enviar la cotización.";
+        msg.className = "quote-form-msg error";
+      }
+    } catch {
+      msg.textContent = "Error de conexión. Intenta nuevamente.";
+      msg.className = "quote-form-msg error";
+    } finally {
+      submitBtn.disabled = false;
+      submitBtn.textContent = "Enviar cotización";
+    }
+  });
+
+  // Botón 2: Añadir a mi cotización (carrito)
+  document.getElementById("addToCartBtn").addEventListener("click", () => {
+    const qty = parseInt(qtyValue.textContent, 10) || 1;
+    addToCart(slug, prodSlug, qty);
+    showToast(`Agregado a tu cotización (${qty} × Producto ${product.letter})`);
+  });
+
+  // Botón 3: Comprar — deshabilitado por ahora, a propósito.
 }
 
 renderCategoryPage();

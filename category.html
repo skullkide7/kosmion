@@ -33,6 +33,7 @@
       <symbol id="i-minus" viewBox="0 0 24 24"><path d="M5 12h14"/></symbol>
       <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
       <symbol id="i-truck" viewBox="0 0 24 24"><path d="M2 6h11v10H2Z"/><path d="M13 10h4l4 4v2h-8Z"/><circle cx="6.5" cy="18" r="1.8"/><circle cx="17.5" cy="18" r="1.8"/></symbol>
+      <symbol id="i-cart" viewBox="0 0 24 24"><path d="M3 4h2l2.4 12.4a2 2 0 0 0 2 1.6h7.6a2 2 0 0 0 2-1.6L21 8H6"/><circle cx="9" cy="20" r="1.4"/><circle cx="18" cy="20" r="1.4"/></symbol>
     </defs>
   </svg>
 
@@ -52,6 +53,7 @@
       </div>
       <div class="nav-cta">
         <span class="nav-phone"><svg class="icon"><use href="#i-phone"/></svg> +56 9 9574 7755</span>
+      <a href="/carrito" class="cart-link" aria-label="Mi cotización"><svg class="icon"><use href="#i-cart"/></svg><span class="cart-badge" data-cart-badge>0</span></a>
         <a class="btn btn-primary" href="/#contacto">Cotizar</a>
       </div>
       <button class="menu-toggle" aria-label="Abrir menú" id="menuToggle"><svg class="icon"><use href="#i-menu"/></svg></button>
@@ -102,6 +104,8 @@
       </div>
     </div>
   </footer>
+
+  <script src="/cart.js"></script>
 
   <script src="/products-data.js"></script>
   <script src="/script.js"></script>

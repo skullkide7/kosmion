@@ -1,0 +1,203 @@
+// Página /carrito: lista los productos agregados con "Añadir a mi
+// cotización", resueltos SIEMPRE contra el catálogo vivo (PRODUCTS) —
+// si un producto fue eliminado del sitio, se marca como no disponible
+// en vez de cotizarlo a ciegas. Desde acá "Recibir cotización" envía
+// TODOS los productos válidos en un solo PDF vía /api/cotizar.
+
+function oldPriceFor(product) {
+  return Math.round(product.price / 0.6 / 1000) * 1000;
+}
+
+function resolveCartEntries() {
+  return getCart().map((entry) => ({
+    ...entry,
+    product: findProduct(entry.category, entry.productSlug),
+  }));
+}
+
+function renderCartItem(entry) {
+  const { category, productSlug, quantity, product } = entry;
+
+  if (!product) {
+    return `
+      <div class="cart-item unavailable">
+        <div class="photo" style="background:var(--border)"><svg class="icon"><use href="#i-shield"/></svg></div>
+        <div>
+          <h4>Este producto ya no está disponible</h4>
+          <div class="meta">Puede haber sido eliminado o renombrado en el catálogo.</div>
+        </div>
+        <div></div>
+        <button type="button" class="remove-btn" data-remove data-category="${category}" data-slug="${productSlug}" aria-label="Quitar">
+          <svg class="icon"><use href="#i-minus"/></svg>
+        </button>
+      </div>
+    `;
+  }
+
+  const meta = CONCEPT_META[category];
+  const lineTotal = product.price * quantity;
+
+  return `
+    <div class="cart-item">
+      <div class="photo concept-${category}"><svg class="icon"><use href="#${meta.icon}"/></svg></div>
+      <div>
+        <h4>Producto ${product.letter} · ${product.title}</h4>
+        <div class="meta">${meta.label} · Entrega: ${product.deliveryTime}</div>
+      </div>
+      <div class="qty-stepper" data-qty-stepper data-category="${category}" data-slug="${productSlug}">
+        <button type="button" data-qty-minus aria-label="Restar"><svg class="icon"><use href="#i-minus"/></svg></button>
+        <span data-qty-value>${quantity}</span>
+        <button type="button" data-qty-plus aria-label="Sumar"><svg class="icon"><use href="#i-plus"/></svg></button>
+      </div>
+      <div class="price">${CLP.format(lineTotal)}</div>
+      <button type="button" class="remove-btn" data-remove data-category="${category}" data-slug="${productSlug}" aria-label="Quitar">
+        <svg class="icon"><use href="#i-minus"/></svg>
+      </button>
+    </div>
+  `;
+}
+
+function renderCartPage() {
+  const root = document.getElementById("cartPage");
+  if (!root) return;
+
+  const entries = resolveCartEntries();
+
+  if (entries.length === 0) {
+    root.innerHTML = `
+      <div class="wrap">
+        <div class="cart-empty">
+          <h2>Tu cotización está vacía</h2>
+          <p>Agrega productos desde el <a href="/#servicios">catálogo</a> con "Añadir a mi cotización".</p>
+        </div>
+      </div>`;
+    return;
+  }
+
+  const validEntries = entries.filter((e) => e.product);
+  const subtotal = validEntries.reduce((sum, e) => sum + e.product.price * e.quantity, 0);
+  const iva = Math.round(subtotal * 0.19);
+  const total = subtotal + iva;
+
+  root.innerHTML = `
+    <div class="wrap">
+      <div class="breadcrumb"><a href="/">Inicio</a> / Mi cotización</div>
+      <div class="category-title-row"><h1>Mi cotización</h1></div>
+
+      <div class="cart-grid">
+        <div class="cart-list">
+          ${entries.map(renderCartItem).join("")}
+        </div>
+
+        <div class="cart-summary">
+          <h3>Resumen</h3>
+          <div class="cart-summary-row"><span>Neto</span><span>${CLP.format(subtotal)}</span></div>
+          <div class="cart-summary-row"><span>IVA (19%)</span><span>${CLP.format(iva)}</span></div>
+          <div class="cart-summary-row total"><span>Total</span><span>${CLP.format(total)}</span></div>
+
+          <form id="cartQuoteForm">
+            <input type="text" id="ccName" placeholder="Nombre o empresa" autocomplete="name" />
+            <input type="email" id="ccEmail" placeholder="Email *" autocomplete="email" required />
+            <input type="tel" id="ccPhone" placeholder="Teléfono" autocomplete="tel" />
+            <input type="text" id="ccRut" placeholder="RUT (opcional)" />
+            <input type="text" id="ccAddress" placeholder="Dirección (opcional)" autocomplete="street-address" />
+            <input type="text" id="ccCity" placeholder="Ciudad (opcional)" autocomplete="address-level2" />
+            <button type="submit" class="btn btn-primary btn-block">Recibir cotización</button>
+            <p class="quote-form-msg" id="ccMsg"></p>
+          </form>
+        </div>
+      </div>
+    </div>
+  `;
+
+  wireCartEvents(entries);
+}
+
+function wireCartEvents(entries) {
+  document.querySelectorAll("[data-remove]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      removeFromCart(btn.dataset.category, btn.dataset.slug);
+      renderCartPage();
+    });
+  });
+
+  document.querySelectorAll("[data-qty-stepper]").forEach((stepper) => {
+    const { category, slug } = stepper.dataset;
+    const valueEl = stepper.querySelector("[data-qty-value]");
+    stepper.querySelector("[data-qty-minus]").addEventListener("click", () => {
+      const next = Math.max(1, parseInt(valueEl.textContent, 10) - 1);
+      setCartQuantity(category, slug, next);
+      renderCartPage();
+    });
+    stepper.querySelector("[data-qty-plus]").addEventListener("click", () => {
+      const next = parseInt(valueEl.textContent, 10) + 1;
+      setCartQuantity(category, slug, next);
+      renderCartPage();
+    });
+  });
+
+  const form = document.getElementById("cartQuoteForm");
+  form.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const msg = document.getElementById("ccMsg");
+    const email = document.getElementById("ccEmail").value.trim();
+
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+      msg.textContent = "Ingresa un email válido.";
+      msg.className = "quote-form-msg error";
+      return;
+    }
+
+    const validItems = entries
+      .filter((e) => e.product)
+      .map((e) => ({ category: e.category, productSlug: e.productSlug, quantity: e.quantity }));
+
+    if (validItems.length === 0) {
+      msg.textContent = "No hay productos disponibles para cotizar.";
+      msg.className = "quote-form-msg error";
+      return;
+    }
+
+    const submitBtn = form.querySelector("button[type=submit]");
+    submitBtn.disabled = true;
+    submitBtn.textContent = "Enviando...";
+    msg.textContent = "";
+    msg.className = "quote-form-msg";
+
+    try {
+      const resp = await fetch("/api/cotizar", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          items: validItems,
+          client: {
+            name: document.getElementById("ccName").value.trim(),
+            email,
+            phone: document.getElementById("ccPhone").value.trim(),
+            rut: document.getElementById("ccRut").value.trim(),
+            address: document.getElementById("ccAddress").value.trim(),
+            city: document.getElementById("ccCity").value.trim(),
+          },
+        }),
+      });
+      const data = await resp.json();
+      if (data.ok) {
+        clearCart();
+        msg.textContent = `Listo — te enviamos la cotización N° ${data.number} a ${email}.`;
+        msg.className = "quote-form-msg success";
+        submitBtn.hidden = true;
+      } else {
+        msg.textContent = data.error || "No pudimos enviar la cotización.";
+        msg.className = "quote-form-msg error";
+      }
+    } catch {
+      msg.textContent = "Error de conexión. Intenta nuevamente.";
+      msg.className = "quote-form-msg error";
+    } finally {
+      submitBtn.disabled = false;
+      submitBtn.textContent = "Recibir cotización";
+    }
+  });
+}
+
+renderCartPage();

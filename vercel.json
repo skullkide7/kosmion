@@ -5,6 +5,7 @@
     { "source": "/software", "destination": "/category.html" },
     { "source": "/sensores", "destination": "/category.html" },
     { "source": "/baterias", "destination": "/category.html" },
+    { "source": "/carrito", "destination": "/cart.html" },
     { "source": "/electricidad/:product", "destination": "/product.html" },
     { "source": "/hardware-ia/:product", "destination": "/product.html" },
     { "source": "/software/:product", "destination": "/product.html" },

@@ -114,12 +114,18 @@ async function renderQuotePdf(quote, outputPath) {
     { key: "total", width: 80, align: "right" },
   ];
 
-  y = drawTableRow(doc, PAGE_MARGIN, y, columns, ["item", "COD.", "CANT.", "DESCRIPCIÓN", "P. UNITARIO", "DESC.", "TOTAL NETO"], {
-    bold: true,
-    fill: SOFT_BG,
-  });
+  const tableHeaderValues = ["item", "COD.", "CANT.", "DESCRIPCIÓN", "P. UNITARIO", "DESC.", "TOTAL NETO"];
+  y = drawTableRow(doc, PAGE_MARGIN, y, columns, tableHeaderValues, { bold: true, fill: SOFT_BG });
 
   items.forEach((item, i) => {
+    // Resguardo: si el carrito trae muchos ítems, salta de página antes de
+    // chocar con el pie (totales/notas/banco), repitiendo encabezado y tabla.
+    if (y + 20 > doc.page.height - PAGE_MARGIN - 220) {
+      doc.addPage();
+      drawHeader();
+      y = 120;
+      y = drawTableRow(doc, PAGE_MARGIN, y, columns, tableHeaderValues, { bold: true, fill: SOFT_BG });
+    }
     y = drawTableRow(doc, PAGE_MARGIN, y, columns, [
       i + 1,
       item.code,
