@@ -1,4 +1,6 @@
-// Product catalog carousel (data-driven: edit products-data.js to update)
+// Carrusel de catálogo + tarjetas de categoría: datos dinámicos desde
+// /api/catalog (vía catalog-client.js). Se dibujan recién cuando el
+// catálogo termina de cargar.
 const CLP = new Intl.NumberFormat("es-CL", { style: "currency", currency: "CLP", maximumFractionDigits: 0 });
 
 function renderStars(rating) {
@@ -17,16 +19,18 @@ function renderStars(rating) {
 }
 
 function renderProductCard(p) {
-  const meta = CONCEPT_META[p.concept];
+  const meta = CONCEPT_META[p.concept] || { icon: "i-gear", label: p.concept };
   const discountPct = p.originalPrice ? Math.round((1 - p.price / p.originalPrice) * 100) : null;
+  const photo = p.imageUrl
+    ? `<img src="${p.imageUrl}" alt="" style="width:100%;height:100%;object-fit:cover;border-radius:inherit;" />`
+    : `<span class="letter-badge">${p.title.charAt(0).toUpperCase()}</span><svg class="icon"><use href="#${meta.icon}"/></svg>`;
   return `
     <a class="product-card" href="/${p.concept}/${productSlug(p)}">
       <div class="product-photo concept-${p.concept}">
-        <span class="letter-badge">${p.letter}</span>
-        <svg class="icon"><use href="#${meta.icon}"/></svg>
+        ${photo}
       </div>
       <span class="product-concept-tag">${meta.label}</span>
-      <h4>Producto ${p.letter} · ${p.title}</h4>
+      <h4>${p.title}</h4>
       <p class="product-desc">${p.description}</p>
       <div class="product-stars">
         ${renderStars(p.rating)}
@@ -40,28 +44,34 @@ function renderProductCard(p) {
   `;
 }
 
-const productTrack = document.getElementById("productTrack");
-if (productTrack && typeof PRODUCTS !== "undefined") {
-  const cardsHtml = PRODUCTS.map(renderProductCard).join("");
-  // Duplicated once so the CSS loop (translateX(-50%)) is seamless.
-  productTrack.innerHTML = cardsHtml + cardsHtml;
+function renderHomeCatalogSections() {
+  const productTrack = document.getElementById("productTrack");
+  if (productTrack) {
+    const cardsHtml = PRODUCTS.map(renderProductCard).join("");
+    // Duplicado una vez para que el loop de CSS (translateX(-50%)) sea parejo.
+    productTrack.innerHTML = cardsHtml + cardsHtml;
+  }
+
+  const categoryGrid = document.getElementById("categoryGrid");
+  if (categoryGrid) {
+    categoryGrid.innerHTML = Object.keys(CONCEPT_META)
+      .filter((slug) => slug !== "otros")
+      .map((slug) => {
+        const meta = CONCEPT_META[slug];
+        return `
+          <a class="service-card" href="/${slug}">
+            <div class="service-icon concept-${slug}"><svg class="icon"><use href="#${meta.icon}"/></svg></div>
+            <h3>${meta.label}</h3>
+            <p>${meta.description}</p>
+            <span class="cta">Ver productos <svg class="icon"><use href="#i-arrow"/></svg></span>
+          </a>
+        `;
+      })
+      .join("");
+  }
 }
 
-// Category cards on the homepage (data-driven from CONCEPT_META)
-const categoryGrid = document.getElementById("categoryGrid");
-if (categoryGrid && typeof CONCEPT_META !== "undefined") {
-  categoryGrid.innerHTML = Object.keys(CONCEPT_META).map((slug) => {
-    const meta = CONCEPT_META[slug];
-    return `
-      <a class="service-card" href="/${slug}">
-        <div class="service-icon concept-${slug}"><svg class="icon"><use href="#${meta.icon}"/></svg></div>
-        <h3>${meta.label}</h3>
-        <p>${meta.description}</p>
-        <span class="cta">Ver productos <svg class="icon"><use href="#i-arrow"/></svg></span>
-      </a>
-    `;
-  }).join("");
-}
+document.addEventListener("catalog:ready", renderHomeCatalogSections);
 
 // Mobile nav toggle
 const menuToggle = document.getElementById("menuToggle");

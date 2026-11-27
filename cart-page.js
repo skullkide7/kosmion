@@ -4,10 +4,6 @@
 // en vez de cotizarlo a ciegas. Desde acá "Recibir cotización" envía
 // TODOS los productos válidos en un solo PDF vía /api/cotizar.
 
-function oldPriceFor(product) {
-  return Math.round(product.price / 0.6 / 1000) * 1000;
-}
-
 function resolveCartEntries() {
   return getCart().map((entry) => ({
     ...entry,
@@ -36,12 +32,15 @@ function renderCartItem(entry) {
 
   const meta = CONCEPT_META[category];
   const lineTotal = product.price * quantity;
+  const photo = product.imageUrl
+    ? `<img src="${product.imageUrl}" alt="" style="width:100%;height:100%;object-fit:cover;border-radius:inherit;" />`
+    : `<svg class="icon"><use href="#${meta.icon}"/></svg>`;
 
   return `
     <div class="cart-item">
-      <div class="photo concept-${category}"><svg class="icon"><use href="#${meta.icon}"/></svg></div>
+      <div class="photo concept-${category}">${photo}</div>
       <div>
-        <h4>Producto ${product.letter} · ${product.title}</h4>
+        <h4>${product.title}</h4>
         <div class="meta">${meta.label} · Entrega: ${product.deliveryTime}</div>
       </div>
       <div class="qty-stepper" data-qty-stepper data-category="${category}" data-slug="${productSlug}">
@@ -198,4 +197,4 @@ function wireCartEvents(entries) {
   });
 }
 
-renderCartPage();
+document.addEventListener("catalog:ready", renderCartPage);

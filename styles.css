@@ -305,6 +305,7 @@ header.site-header {
 .concept-software     { background: linear-gradient(145deg, #1d4ed8, #16215e); }
 .concept-sensores     { background: linear-gradient(145deg, #f5a623, #a8650b); }
 .concept-baterias     { background: linear-gradient(145deg, #16a34a, #0b5c31); }
+.concept-otros        { background: linear-gradient(145deg, #6b7280, #374151); }
 
 .product-concept-tag {
   align-self: flex-start;

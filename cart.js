@@ -1,7 +1,7 @@
 // Carrito de cotización: vive solo en el navegador (localStorage), no
 // hay backend de sesión. Guarda únicamente {category, productSlug,
 // quantity} — nunca precio ni datos del producto — así siempre se
-// resuelve contra el catálogo vivo (products-data.js) al mostrarlo o
+// resuelve contra el catálogo vivo (Postgres, vía /api/catalog) al mostrarlo o
 // al generar la cotización. Si un producto fue eliminado del catálogo,
 // se detecta ahí mismo en vez de cotizar algo obsoleto.
 const CART_KEY = "kosmion-cart-v1";

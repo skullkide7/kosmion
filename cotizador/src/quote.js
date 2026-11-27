@@ -1,9 +1,9 @@
 // Arma el objeto "cotización" a partir de uno o varios productos del
-// catálogo (products-data.js, LA ÚNICA fuente de verdad, compartida con
-// el sitio web — no hay copia local de productos acá). Si un producto
-// fue eliminado o renombrado en el catálogo, esto falla con un error
-// claro en vez de cotizar algo inexistente o desincronizado.
-const { findProduct, productCode, CONCEPT_META } = require("../../products-data.js");
+// catálogo (lib/catalog.js -> Postgres, LA ÚNICA fuente de verdad,
+// compartida con el sitio web y el panel de administración). Si un
+// producto fue eliminado o renombrado, esto falla con un error claro
+// en vez de cotizar algo inexistente o desincronizado.
+const { getProduct, getCategory } = require("../../lib/catalog.js");
 const company = require("./company.js");
 const { buildLineItem, computeTotals } = require("./pricing.js");
 const { nextQuoteNumber } = require("./counter.js");
@@ -14,7 +14,7 @@ class InvalidClientError extends Error {}
 const MAX_ITEMS = 50; // resguardo básico contra payloads abusivos
 
 // items: [{ category, productSlug, quantity, discount }]
-function buildQuote({ items, client, licitacion = "", overrides = {} }) {
+async function buildQuote({ items, client, licitacion = "", overrides = {} }) {
   if (!Array.isArray(items) || items.length === 0) {
     throw new InvalidClientError("La cotización necesita al menos un producto.");
   }
@@ -27,36 +27,37 @@ function buildQuote({ items, client, licitacion = "", overrides = {} }) {
 
   const multi = items.length > 1;
 
-  const lineItems = items.map(({ category, productSlug, quantity = 1, discount = 0 }) => {
-    const product = findProduct(category, productSlug);
+  const lineItems = [];
+  for (const { category, productSlug, quantity = 1, discount = 0 } of items) {
+    const product = await getProduct(category, productSlug);
     if (!product) {
       throw new ProductNotFoundError(
         `No existe un producto "${productSlug}" en la categoría "${category}". ` +
-          `Puede haber sido eliminado o renombrado en products-data.js.`
+          `Puede haber sido eliminado o movido en el catálogo.`
       );
     }
     if (!Number.isFinite(quantity) || quantity <= 0) {
       throw new InvalidClientError(`La cantidad cotizada para "${product.title}" debe ser un número mayor a 0.`);
     }
 
-    const meta = CONCEPT_META[category];
+    const meta = await getCategory(category);
     // Con más de un producto, el tiempo de entrega de cada uno se detalla
     // en su propia línea (pueden ser distintos entre sí).
-    const deliverySuffix = multi ? ` — Entrega: ${product.deliveryTime}` : "";
+    const deliverySuffix = multi ? ` — Entrega: ${product.delivery_time}` : "";
     const lineItem = buildLineItem({
-      code: productCode(product),
+      code: product.code,
       description: `${product.title} (${meta ? meta.label : category})${deliverySuffix}`,
       quantity,
       unitPrice: product.price,
       discount,
     });
-    return { ...lineItem, product, category, productSlug };
-  });
+    lineItems.push({ ...lineItem, product, category, productSlug });
+  }
 
   const totals = computeTotals(lineItems, company.ivaRate);
   const number = overrides.number != null ? overrides.number : nextQuoteNumber();
 
-  const deliveryTimes = [...new Set(lineItems.map((it) => it.product.deliveryTime))];
+  const deliveryTimes = [...new Set(lineItems.map((it) => it.product.delivery_time))];
   const deliveryTimeNote = multi ? (deliveryTimes.length === 1 ? deliveryTimes[0] : "Ver detalle por producto, arriba") : deliveryTimes[0];
 
   return {
@@ -79,7 +80,7 @@ function buildQuote({ items, client, licitacion = "", overrides = {} }) {
 
 // Atajo para cotizar un único producto (usado por el botón "Recibir
 // cotización" en la ficha de producto, y por el script de prueba local).
-function buildQuoteForProduct({ category, productSlug, quantity = 1, discount = 0, client, licitacion, overrides }) {
+async function buildQuoteForProduct({ category, productSlug, quantity = 1, discount = 0, client, licitacion, overrides }) {
   return buildQuote({ items: [{ category, productSlug, quantity, discount }], client, licitacion, overrides });
 }
 

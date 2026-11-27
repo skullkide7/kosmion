@@ -1,6 +1,6 @@
 // Función serverless (Vercel, runtime Node.js) que conecta los botones
 // "Recibir cotización" del sitio con la app cotizador/: arma la
-// cotización desde products-data.js, genera el PDF y lo envía por correo.
+// cotización desde la base de datos, genera el PDF y lo envía por correo.
 const path = require("path");
 const fs = require("fs");
 const crypto = require("crypto");
@@ -84,7 +84,7 @@ module.exports = async (req, res) => {
     await checkAndRecord(getClientIp(req));
 
     const number = await nextQuoteNumberDb();
-    const quote = buildQuote({ items, client, licitacion, overrides: { number } });
+    const quote = await buildQuote({ items, client, licitacion, overrides: { number } });
 
     pdfPath = path.join("/tmp", `cotizacion-${number}-${crypto.randomUUID()}.pdf`);
     await renderQuotePdf(quote, pdfPath);

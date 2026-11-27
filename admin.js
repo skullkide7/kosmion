@@ -1,0 +1,343 @@
+// Panel de administración: una sola página que lee/escribe el
+// catálogo vía /api/catalog (lectura) y /api/admin/* (escritura,
+// requiere sesión). Todo vanilla JS, sin build.
+
+const ICONS = ["i-bolt", "i-chip", "i-code", "i-sensor", "i-battery", "i-gear", "i-shield", "i-truck", "i-star", "i-eye", "i-flame", "i-snow", "i-wind"];
+const CLP = new Intl.NumberFormat("es-CL", { style: "currency", currency: "CLP", maximumFractionDigits: 0 });
+
+let CATALOG = { categories: [], products: [] };
+let editingProductId = null;
+let pendingImageUrl = null;
+
+const root = document.getElementById("adminRoot");
+
+async function api(path, options = {}) {
+  const resp = await fetch(path, {
+    ...options,
+    headers: { "Content-Type": "application/json", ...(options.headers || {}) },
+  });
+  const data = await resp.json().catch(() => ({ ok: false, error: "Respuesta inválida del servidor." }));
+  if (resp.status === 401) {
+    window.location.href = "/login";
+    throw new Error("No autenticado");
+  }
+  return data;
+}
+
+async function checkAuthAndLoad() {
+  const me = await api("/api/admin/me");
+  if (!me.authenticated) {
+    window.location.href = "/login";
+    return;
+  }
+  await loadCatalog();
+  render();
+}
+
+async function loadCatalog() {
+  const data = await api("/api/catalog");
+  if (data.ok) CATALOG = { categories: data.categories, products: data.products };
+}
+
+function iconOptions(selected) {
+  return ICONS.map((i) => `<option value="${i}" ${i === selected ? "selected" : ""}>${i}</option>`).join("");
+}
+
+function categoryOptions(selected) {
+  return CATALOG.categories
+    .map((c) => `<option value="${c.slug}" ${c.slug === selected ? "selected" : ""}>${c.label}</option>`)
+    .join("");
+}
+
+function render() {
+  root.innerHTML = `
+    <section class="admin-section">
+      <h2>Categorías</h2>
+      <div class="admin-category-grid" id="categoryGridAdmin"></div>
+      <form class="admin-form" id="categoryForm">
+        <label>Nombre de la categoría</label>
+        <input type="text" id="catLabel" placeholder="Ej: Climatización Industrial" required />
+        <label>Ícono</label>
+        <select id="catIcon">${iconOptions("i-gear")}</select>
+        <label>Descripción</label>
+        <textarea id="catDescription" rows="3" placeholder="Texto que se muestra en la página de la categoría"></textarea>
+        <button type="submit" class="btn btn-primary btn-block">+ Nueva categoría</button>
+        <p class="quote-form-msg" id="catMsg"></p>
+      </form>
+    </section>
+
+    <section class="admin-section">
+      <h2>Productos</h2>
+      <button type="button" class="btn btn-primary" id="newProductBtn" style="margin-bottom:20px;">+ Nuevo producto</button>
+      <div id="productFormWrap"></div>
+      <div style="overflow-x:auto;">
+        <table class="admin-product-table">
+          <thead>
+            <tr><th>Foto</th><th>Producto</th><th>Categoría</th><th>Precio</th><th>Entrega</th><th>Acciones</th></tr>
+          </thead>
+          <tbody id="productTableBody"></tbody>
+        </table>
+      </div>
+    </section>
+  `;
+
+  renderCategories();
+  renderProducts();
+
+  document.getElementById("categoryForm").addEventListener("submit", handleCategorySubmit);
+  document.getElementById("newProductBtn").addEventListener("click", () => openProductForm(null));
+}
+
+function renderCategories() {
+  const grid = document.getElementById("categoryGridAdmin");
+  grid.innerHTML = CATALOG.categories
+    .map((c) => {
+      const count = CATALOG.products.filter((p) => p.category_slug === c.slug).length;
+      return `
+        <div class="admin-category-card" data-slug="${c.slug}">
+          <div class="cat-head">
+            <div class="cat-icon"><svg class="icon"><use href="#${c.icon}"/></svg></div>
+            <h4>${c.label}</h4>
+          </div>
+          <div class="cat-count">${count} producto(s)</div>
+          <div class="cat-actions">
+            ${
+              c.slug !== "otros"
+                ? `<button type="button" class="icon-btn danger" data-delete-category="${c.slug}" aria-label="Eliminar categoría"><svg class="icon"><use href="#i-trash"/></svg></button>`
+                : ""
+            }
+          </div>
+          <div id="catDeleteConfirm-${c.slug}"></div>
+        </div>
+      `;
+    })
+    .join("");
+
+  grid.querySelectorAll("[data-delete-category]").forEach((btn) => {
+    btn.addEventListener("click", () => showDeleteCategoryConfirm(btn.dataset.deleteCategory));
+  });
+}
+
+function showDeleteCategoryConfirm(slug) {
+  const category = CATALOG.categories.find((c) => c.slug === slug);
+  const count = CATALOG.products.filter((p) => p.category_slug === slug).length;
+  const box = document.getElementById(`catDeleteConfirm-${slug}`);
+  box.innerHTML = `
+    <div class="delete-confirm-box">
+      <p><strong>¿Eliminar "${category.label}"?</strong>${count > 0 ? ` Tiene ${count} producto(s).` : ""}</p>
+      ${
+        count > 0
+          ? `
+        <div class="choices">
+          <label><input type="radio" name="mode-${slug}" value="reassign" checked /> Mover sus productos a "Otros"</label>
+          <label><input type="radio" name="mode-${slug}" value="delete" /> Eliminar también sus productos</label>
+        </div>`
+          : ""
+      }
+      <div class="btn-row">
+        <button type="button" class="btn btn-primary" data-confirm-delete-category="${slug}">Confirmar</button>
+        <button type="button" class="btn btn-outline" data-cancel-delete-category="${slug}">Cancelar</button>
+      </div>
+    </div>
+  `;
+  box.querySelector(`[data-confirm-delete-category]`).addEventListener("click", async () => {
+    const modeInput = box.querySelector(`input[name="mode-${slug}"]:checked`);
+    const mode = modeInput ? modeInput.value : "delete";
+    const data = await api(`/api/admin/categories?slug=${encodeURIComponent(slug)}&mode=${mode}`, { method: "DELETE" });
+    if (data.ok) {
+      await loadCatalog();
+      render();
+    } else {
+      box.querySelector(".delete-confirm-box").insertAdjacentHTML("beforeend", `<p class="quote-form-msg error">${data.error}</p>`);
+    }
+  });
+  box.querySelector(`[data-cancel-delete-category]`).addEventListener("click", () => {
+    box.innerHTML = "";
+  });
+}
+
+async function handleCategorySubmit(e) {
+  e.preventDefault();
+  const msg = document.getElementById("catMsg");
+  const label = document.getElementById("catLabel").value.trim();
+  const icon = document.getElementById("catIcon").value;
+  const description = document.getElementById("catDescription").value.trim();
+  if (!label) return;
+
+  const data = await api("/api/admin/categories", { method: "POST", body: JSON.stringify({ label, icon, description }) });
+  if (data.ok) {
+    await loadCatalog();
+    render();
+  } else {
+    msg.textContent = data.error;
+    msg.className = "quote-form-msg error";
+  }
+}
+
+function renderProducts() {
+  const tbody = document.getElementById("productTableBody");
+  tbody.innerHTML = CATALOG.products
+    .map((p) => {
+      const cat = CATALOG.categories.find((c) => c.slug === p.category_slug);
+      const thumb = p.image_url
+        ? `<img class="admin-product-thumb" src="${p.image_url}" alt="" />`
+        : `<div class="admin-product-thumb-icon" style="background:var(--brand)"><svg class="icon"><use href="#${cat ? cat.icon : "i-gear"}"/></svg></div>`;
+      return `
+        <tr data-product-id="${p.id}">
+          <td>${thumb}</td>
+          <td><strong>${p.title}</strong><br/><span style="color:var(--body);font-size:12.5px;">${p.code}</span></td>
+          <td>${cat ? cat.label : p.category_slug}</td>
+          <td>${CLP.format(p.price)}${Number(p.discount_percent) > 0 ? ` <span style="color:var(--body-soft);text-decoration:line-through;font-size:12px;">${CLP.format(p.original_price)}</span>` : ""}</td>
+          <td>${p.delivery_time}</td>
+          <td class="admin-row-actions">
+            <button type="button" class="icon-btn primary" data-edit-product="${p.id}" aria-label="Editar"><svg class="icon"><use href="#i-edit"/></svg></button>
+            <button type="button" class="icon-btn danger" data-delete-product="${p.id}" aria-label="Eliminar"><svg class="icon"><use href="#i-trash"/></svg></button>
+          </td>
+        </tr>
+      `;
+    })
+    .join("");
+
+  tbody.querySelectorAll("[data-edit-product]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const product = CATALOG.products.find((p) => p.id === Number(btn.dataset.editProduct));
+      openProductForm(product);
+    });
+  });
+  tbody.querySelectorAll("[data-delete-product]").forEach((btn) => {
+    btn.addEventListener("click", async () => {
+      const product = CATALOG.products.find((p) => p.id === Number(btn.dataset.deleteProduct));
+      if (!window.confirm(`¿Eliminar "${product.title}"? Esta acción no se puede deshacer.`)) return;
+      const data = await api(`/api/admin/products?id=${product.id}`, { method: "DELETE" });
+      if (data.ok) {
+        await loadCatalog();
+        render();
+      }
+    });
+  });
+}
+
+function openProductForm(product) {
+  editingProductId = product ? product.id : null;
+  pendingImageUrl = product ? product.image_url : null;
+  const wrap = document.getElementById("productFormWrap");
+
+  wrap.innerHTML = `
+    <form class="admin-form" id="productForm" style="max-width:560px;">
+      <label>Categoría</label>
+      <select id="pfCategory">${categoryOptions(product ? product.category_slug : CATALOG.categories[0]?.slug)}</select>
+
+      <label>Título</label>
+      <input type="text" id="pfTitle" value="${product ? product.title.replace(/"/g, "&quot;") : ""}" required />
+
+      <label>Descripción</label>
+      <textarea id="pfDescription" rows="3">${product ? product.description : ""}</textarea>
+
+      <label>Foto</label>
+      ${pendingImageUrl ? `<img class="thumb-preview" id="pfPreview" src="${pendingImageUrl}" alt="" />` : `<div id="pfPreview"></div>`}
+      <input type="file" id="pfPhoto" accept="image/png,image/jpeg,image/webp,image/gif" />
+      <p class="quote-form-msg" id="pfPhotoMsg"></p>
+
+      <div class="row2">
+        <div>
+          <label>Precio original (CLP)</label>
+          <input type="number" id="pfOriginalPrice" min="1" value="${product ? product.original_price : ""}" required />
+        </div>
+        <div>
+          <label>Descuento (%)</label>
+          <input type="number" id="pfDiscount" min="0" max="95" value="${product ? product.discount_percent : 0}" />
+        </div>
+      </div>
+
+      <label>Plazo de entrega</label>
+      <input type="text" id="pfDelivery" placeholder="Ej: 30 días hábiles, Entrega inmediata" value="${product ? product.delivery_time : ""}" required />
+
+      <div class="btn-row" style="display:flex; gap:10px;">
+        <button type="submit" class="btn btn-primary">${product ? "Guardar cambios" : "Crear producto"}</button>
+        <button type="button" class="btn btn-outline" id="cancelProductForm">Cancelar</button>
+      </div>
+      <p class="quote-form-msg" id="pfMsg"></p>
+    </form>
+  `;
+
+  document.getElementById("pfPhoto").addEventListener("change", handlePhotoChange);
+  document.getElementById("cancelProductForm").addEventListener("click", () => {
+    wrap.innerHTML = "";
+    editingProductId = null;
+    pendingImageUrl = null;
+  });
+  document.getElementById("productForm").addEventListener("submit", handleProductSubmit);
+}
+
+async function handlePhotoChange(e) {
+  const file = e.target.files[0];
+  if (!file) return;
+  const msg = document.getElementById("pfPhotoMsg");
+
+  if (file.size > 4 * 1024 * 1024) {
+    msg.textContent = "La imagen es muy pesada (máximo 4 MB).";
+    msg.className = "quote-form-msg error";
+    e.target.value = "";
+    return;
+  }
+
+  msg.textContent = "Subiendo...";
+  msg.className = "quote-form-msg";
+
+  const reader = new FileReader();
+  reader.onload = async () => {
+    const dataUrl = reader.result;
+    const dataBase64 = dataUrl.split(",")[1];
+    const data = await api("/api/admin/upload", {
+      method: "POST",
+      body: JSON.stringify({ filename: file.name, contentType: file.type, dataBase64 }),
+    });
+    if (data.ok) {
+      pendingImageUrl = data.url;
+      const preview = document.getElementById("pfPreview");
+      preview.outerHTML = `<img class="thumb-preview" id="pfPreview" src="${data.url}" alt="" />`;
+      msg.textContent = "Imagen subida.";
+      msg.className = "quote-form-msg success";
+    } else {
+      msg.textContent = data.error;
+      msg.className = "quote-form-msg error";
+    }
+  };
+  reader.readAsDataURL(file);
+}
+
+async function handleProductSubmit(e) {
+  e.preventDefault();
+  const msg = document.getElementById("pfMsg");
+  const payload = {
+    categorySlug: document.getElementById("pfCategory").value,
+    title: document.getElementById("pfTitle").value.trim(),
+    description: document.getElementById("pfDescription").value.trim(),
+    originalPrice: document.getElementById("pfOriginalPrice").value,
+    discountPercent: document.getElementById("pfDiscount").value,
+    deliveryTime: document.getElementById("pfDelivery").value.trim(),
+    imageUrl: pendingImageUrl,
+  };
+
+  const data = editingProductId
+    ? await api(`/api/admin/products?id=${editingProductId}`, { method: "PUT", body: JSON.stringify(payload) })
+    : await api("/api/admin/products", { method: "POST", body: JSON.stringify(payload) });
+
+  if (data.ok) {
+    document.getElementById("productFormWrap").innerHTML = "";
+    editingProductId = null;
+    pendingImageUrl = null;
+    await loadCatalog();
+    render();
+  } else {
+    msg.textContent = data.error;
+    msg.className = "quote-form-msg error";
+  }
+}
+
+document.getElementById("logoutBtn").addEventListener("click", async () => {
+  await api("/api/admin/logout", { method: "POST" });
+  window.location.href = "/login";
+});
+
+checkAuthAndLoad();

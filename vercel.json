@@ -1,15 +1,9 @@
 {
   "rewrites": [
-    { "source": "/electricidad", "destination": "/category.html" },
-    { "source": "/hardware-ia", "destination": "/category.html" },
-    { "source": "/software", "destination": "/category.html" },
-    { "source": "/sensores", "destination": "/category.html" },
-    { "source": "/baterias", "destination": "/category.html" },
     { "source": "/carrito", "destination": "/cart.html" },
-    { "source": "/electricidad/:product", "destination": "/product.html" },
-    { "source": "/hardware-ia/:product", "destination": "/product.html" },
-    { "source": "/software/:product", "destination": "/product.html" },
-    { "source": "/sensores/:product", "destination": "/product.html" },
-    { "source": "/baterias/:product", "destination": "/product.html" }
+    { "source": "/login", "destination": "/login.html" },
+    { "source": "/admin", "destination": "/admin.html" },
+    { "source": "/:category/:product", "destination": "/product.html" },
+    { "source": "/:category", "destination": "/category.html" }
   ]
 }

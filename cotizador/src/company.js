@@ -27,7 +27,7 @@ module.exports = {
   },
 
   // Notas estándar de cotización. "deliveryTime" NO se usa como default real:
-  // cada producto trae su propio tiempo de entrega (ver products-data.js);
+  // cada producto trae su propio tiempo de entrega (ver lib/catalog.js);
   // este valor es solo un resguardo por si un producto no lo especifica.
   defaultTerms: {
     packaging: "Caja",

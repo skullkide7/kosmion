@@ -1,14 +1,31 @@
-// Renderiza /[categoria] y /[categoria]/[producto] a partir de
-// products-data.js. No hay backend: todo sale del array PRODUCTS.
-// Depende de utilidades definidas en script.js (CLP, renderStars).
+// Renderiza /[categoria] y /[categoria]/[producto] a partir del
+// catálogo dinámico (catalog-client.js -> /api/catalog). Depende de
+// utilidades definidas en script.js (CLP, renderStars) y espera el
+// evento "catalog:ready" antes de dibujar nada.
 
 function pathSegments() {
   return window.location.pathname.split("/").filter(Boolean);
 }
 
-// Plantilla visual: precio "antiguo" siempre -40% sobre el precio actual.
+// Plantilla visual de respaldo: si el producto no tiene descuento
+// cargado, igual se muestra un precio "antiguo" -40% solo de ejemplo.
 function oldPriceFor(product) {
+  if (product.originalPrice) return product.originalPrice;
   return Math.round(product.price / 0.6 / 1000) * 1000;
+}
+
+function discountLabel(product) {
+  if (product.originalPrice) {
+    return Math.round((1 - product.price / product.originalPrice) * 100) + "%";
+  }
+  return "40%";
+}
+
+function photoOrBadge(product, meta) {
+  if (product.imageUrl) {
+    return `<img src="${product.imageUrl}" alt="" style="width:100%;height:100%;object-fit:cover;border-radius:inherit;" />`;
+  }
+  return `<span class="letter-badge">${product.title.charAt(0).toUpperCase()}</span><svg class="icon"><use href="#${meta.icon}"/></svg>`;
 }
 
 function renderCategoryPage() {
@@ -39,14 +56,13 @@ function renderCategoryPage() {
         <div class="product-card-wrap">
           <a class="product-card" href="/${slug}/${productSlug(p)}">
             <div class="product-photo concept-${slug}">
-              <span class="letter-badge">${p.letter}</span>
-              <svg class="icon"><use href="#${meta.icon}"/></svg>
+              ${photoOrBadge(p, meta)}
             </div>
-            <h4>Producto ${p.letter} · ${p.title}</h4>
+            <h4>${p.title}</h4>
             <div class="product-price-row">
               <span class="now">${CLP.format(p.price)}</span>
               <span class="was">${CLP.format(oldPrice)}</span>
-              <span class="off">-40%</span>
+              <span class="off">-${discountLabel(p)}</span>
             </div>
           </a>
           <button type="button" class="quick-add-btn" data-category="${slug}" data-slug="${productSlug(p)}" aria-label="Añadir a mi cotización">
@@ -67,7 +83,7 @@ function renderCategoryPage() {
       <p class="category-intro">${meta.description}</p>
     </div>
     <div class="wrap">
-      <div class="category-grid-products">${cardsHtml}</div>
+      <div class="category-grid-products">${cardsHtml || '<p style="color:var(--body);">Todavía no hay productos en esta categoría.</p>'}</div>
     </div>
   `;
 
@@ -98,28 +114,32 @@ function renderProductPage() {
     return;
   }
 
-  document.title = `Producto ${product.letter} · ${product.title} — Kosmion`;
+  document.title = `${product.title} — Kosmion`;
 
   const oldPrice = oldPriceFor(product);
   const specs = CONCEPT_SPECS[slug] || [];
   const code = productCode(product);
+  const mainPhoto = product.imageUrl
+    ? `<img src="${product.imageUrl}" alt="${product.title}" style="width:100%;height:100%;object-fit:cover;border-radius:inherit;" />`
+    : `<svg class="icon"><use href="#${meta.icon}"/></svg>`;
+  const thumbContent = product.imageUrl
+    ? `<img src="${product.imageUrl}" alt="" style="width:100%;height:100%;object-fit:cover;border-radius:inherit;" />`
+    : `<svg class="icon"><use href="#${meta.icon}"/></svg>`;
 
   root.innerHTML = `
     <div class="wrap">
-      <div class="breadcrumb"><a href="/">Inicio</a> / <a href="/${slug}">${meta.label}</a> / Producto ${product.letter}</div>
+      <div class="breadcrumb"><a href="/">Inicio</a> / <a href="/${slug}">${meta.label}</a> / ${product.title}</div>
       <div class="product-detail">
         <div>
-          <div class="gallery-main concept-${slug}"><svg class="icon"><use href="#${meta.icon}"/></svg></div>
+          <div class="gallery-main concept-${slug}">${mainPhoto}</div>
           <div class="gallery-thumbs">
             ${[0, 1, 2, 3]
-              .map(
-                (i) => `<div class="thumb concept-${slug} ${i === 0 ? "active" : ""}" data-i="${i}"><svg class="icon"><use href="#${meta.icon}"/></svg></div>`
-              )
+              .map((i) => `<div class="thumb concept-${slug} ${i === 0 ? "active" : ""}" data-i="${i}">${thumbContent}</div>`)
               .join("")}
           </div>
         </div>
         <div class="product-info">
-          <div class="brand-line">KOSMION · Producto ${product.letter}</div>
+          <div class="brand-line">KOSMION · ${meta.label}</div>
           <h1>${product.title}</h1>
           <div class="seller-row">
             <span>Vendido por <span class="seller-name">Kosmion</span></span>
@@ -135,7 +155,7 @@ function renderProductPage() {
             <span class="now">${CLP.format(product.price)}</span>
             <div class="was-row">
               <span class="was">${CLP.format(oldPrice)}</span>
-              <span class="off">-40%</span>
+              <span class="off">-${discountLabel(product)}</span>
             </div>
           </div>
 
@@ -247,15 +267,17 @@ function renderProductPage() {
     }
   });
 
-  // Botón 2: Añadir a mi cotización (carrito)
+  // Botón: Añadir a mi lista de cotizaciones (carrito)
   document.getElementById("addToCartBtn").addEventListener("click", () => {
     const qty = parseInt(qtyValue.textContent, 10) || 1;
     addToCart(slug, prodSlug, qty);
-    showToast(`Agregado a tu cotización (${qty} × Producto ${product.letter})`);
+    showToast(`Agregado a tu cotización (${qty} × ${product.title})`);
   });
 
-  // Botón 3: Comprar — deshabilitado por ahora, a propósito.
+  // Botón "Comprar" — deshabilitado por ahora, a propósito.
 }
 
-renderCategoryPage();
-renderProductPage();
+document.addEventListener("catalog:ready", () => {
+  renderCategoryPage();
+  renderProductPage();
+});

@@ -21,7 +21,7 @@ async function main() {
   const productArgIndex = args.indexOf("--product");
   const productSlug = productArgIndex !== -1 ? args[productArgIndex + 1] : "producto-a";
 
-  const quote = buildQuoteForProduct({
+  const quote = await buildQuoteForProduct({
     category,
     productSlug,
     quantity: 2,
