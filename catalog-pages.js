@@ -151,7 +151,7 @@ function renderProductPage() {
           </div>
 
           <div class="action-stack">
-            <button type="button" class="btn btn-primary btn-block" id="addToCartBtn">Añadir a mis cotizaciones</button>
+            <button type="button" class="btn btn-primary btn-block" id="addToCartBtn">Añadir este producto a mi lista de cotizaciones</button>
             <div class="quote-form" id="quoteForm">
               <p class="quote-form-title">Cotizar ahora</p>
               <input type="text" id="qfCompany" placeholder="Nombre de la empresa" autocomplete="organization" />
@@ -159,7 +159,7 @@ function renderProductPage() {
               <input type="email" id="qfEmail" placeholder="Correo corporativo" autocomplete="email" required />
               <input type="tel" id="qfPhone" placeholder="Teléfono" autocomplete="tel" />
               <input type="text" id="qfRut" placeholder="Rut de la empresa" />
-              <button type="button" class="btn btn-glass-green btn-block" id="qfSubmit">Recibir cotización</button>
+              <button type="button" class="btn btn-glass-green btn-block" id="qfSubmit">Recibir una cotización solo por este producto</button>
               <p class="quote-form-msg" id="qfMsg"></p>
             </div>
             <!-- Botón "Comprar" oculto hasta tener una cuenta para recibir pagos configurada.
@@ -243,7 +243,7 @@ function renderProductPage() {
       msg.className = "quote-form-msg error";
     } finally {
       submitBtn.disabled = false;
-      submitBtn.textContent = "Recibir cotización";
+      submitBtn.textContent = "Recibir una cotización solo por este producto";
     }
   });
 

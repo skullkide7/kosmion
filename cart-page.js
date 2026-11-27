@@ -101,7 +101,7 @@ function renderCartPage() {
             <input type="email" id="ccEmail" placeholder="Correo corporativo" autocomplete="email" required />
             <input type="tel" id="ccPhone" placeholder="Teléfono" autocomplete="tel" required />
             <input type="text" id="ccRut" placeholder="Rut de la empresa" />
-            <button type="submit" class="btn btn-primary btn-block">Recibir cotización</button>
+            <button type="submit" class="btn btn-primary btn-block">Recibir cotización por mi listado</button>
             <p class="quote-form-msg" id="ccMsg"></p>
           </form>
         </div>
@@ -193,7 +193,7 @@ function wireCartEvents(entries) {
       msg.className = "quote-form-msg error";
     } finally {
       submitBtn.disabled = false;
-      submitBtn.textContent = "Recibir cotización";
+      submitBtn.textContent = "Recibir cotización por mi listado";
     }
   });
 }
