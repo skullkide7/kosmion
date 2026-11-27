@@ -153,9 +153,11 @@ function renderProductPage() {
           <div class="action-stack">
             <button type="button" class="btn btn-primary btn-block" id="receiveQuoteBtn">Recibir cotización</button>
             <div class="quote-form" id="quoteForm" hidden>
-              <input type="text" id="qfName" placeholder="Nombre o empresa" autocomplete="name" />
-              <input type="email" id="qfEmail" placeholder="Tu email" autocomplete="email" required />
-              <input type="tel" id="qfPhone" placeholder="Teléfono (opcional)" autocomplete="tel" />
+              <input type="text" id="qfCompany" placeholder="Nombre de la empresa" autocomplete="organization" />
+              <input type="text" id="qfContact" placeholder="Nombre de contacto" autocomplete="name" />
+              <input type="email" id="qfEmail" placeholder="Correo corporativo" autocomplete="email" required />
+              <input type="tel" id="qfPhone" placeholder="Teléfono" autocomplete="tel" />
+              <input type="text" id="qfRut" placeholder="Rut de la empresa" />
               <button type="button" class="btn btn-primary btn-block" id="qfSubmit">Enviar cotización</button>
               <p class="quote-form-msg" id="qfMsg"></p>
             </div>
@@ -208,8 +210,10 @@ function renderProductPage() {
   document.getElementById("qfSubmit").addEventListener("click", async () => {
     const msg = document.getElementById("qfMsg");
     const email = document.getElementById("qfEmail").value.trim();
-    const name = document.getElementById("qfName").value.trim();
+    const company = document.getElementById("qfCompany").value.trim();
+    const contact = document.getElementById("qfContact").value.trim();
     const phone = document.getElementById("qfPhone").value.trim();
+    const rut = document.getElementById("qfRut").value.trim();
     const qty = parseInt(qtyValue.textContent, 10) || 1;
 
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
@@ -230,7 +234,7 @@ function renderProductPage() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           items: [{ category: slug, productSlug: prodSlug, quantity: qty }],
-          client: { name, email, phone },
+          client: { name: company, contactName: contact, email, phone, rut },
         }),
       });
       const data = await resp.json();

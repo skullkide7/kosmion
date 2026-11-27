@@ -68,14 +68,9 @@ async function renderQuotePdf(quote, outputPath) {
       .text(`N° ${quote.number}`, PAGE_MARGIN, 70)
       .text(`Ref. Licitación: ${quote.licitacion || ""}`, PAGE_MARGIN, 83);
 
-    // Logo + tagline (top right)
+    // Logo (top right) — solo el isotipo, sin el subtítulo/tagline.
     try {
-      doc.image(company.logoPath, pageWidth - PAGE_MARGIN - 130, 38, { width: 130 });
-      doc
-        .font("Helvetica-Bold")
-        .fontSize(7)
-        .fillColor(BRAND)
-        .text(company.tagline, pageWidth - PAGE_MARGIN - 150, 66, { width: 150, align: "right" });
+      doc.image(company.logoPath, pageWidth - PAGE_MARGIN - 130, 44, { width: 130 });
     } catch {
       // Logo no disponible: se omite sin romper el documento.
     }
@@ -99,17 +94,15 @@ async function renderQuotePdf(quote, outputPath) {
     // Si falla la generación del QR, seguimos sin bloquear el PDF.
   }
 
-  // --- Datos del cliente ---
+  // --- Datos del cliente (empresa, RUT, teléfono, correo, contacto) ---
   let y = 120;
   doc.font("Helvetica-Bold").fontSize(10).fillColor(INK).text(client.name, PAGE_MARGIN, y);
   y += 14;
   doc.font("Helvetica").fontSize(9).fillColor(BODY);
-  [client.rut || "-", client.address || "", client.city || "", `Tel. ${client.phone || "-"}`, `Email. ${client.email}`, client.contactName || ""].forEach(
-    (line) => {
-      doc.text(line, PAGE_MARGIN, y);
-      y += 13;
-    }
-  );
+  [`Rut. ${client.rut || "-"}`, `Tel. ${client.phone || "-"}`, `Email. ${client.email}`, client.contactName || ""].forEach((line) => {
+    doc.text(line, PAGE_MARGIN, y);
+    y += 13;
+  });
   y += 10;
 
   // --- Tabla de ítems ---
@@ -243,6 +236,71 @@ async function renderQuotePdf(quote, outputPath) {
       ty = 125;
     }
   });
+
+  // --- Página final: carta de cierre + datos para pagar el anticipo ---
+  doc.addPage();
+  let cy = 110;
+
+  doc.font("Helvetica-BoldOblique").fontSize(10.5).fillColor(INK).text("Estimado cliente,", PAGE_MARGIN, cy);
+  cy = doc.y + 20;
+
+  doc.font("Helvetica").fontSize(9.5).fillColor(BODY);
+  doc.text(
+    `De aceptar las condiciones de la cotización, favor realizar el pago del anticipo acordado (${notes.paymentConditions}) a la cuenta de banco:`,
+    PAGE_MARGIN,
+    cy,
+    { width: contentWidth }
+  );
+  cy = doc.y + 14;
+
+  const mainAccount = company.bank.main;
+  const bankLines = [
+    company.legalName,
+    `Rut: ${company.rut}`,
+    mainAccount.bankName,
+    `${mainAccount.accountType}: ${mainAccount.accountNumber}`,
+    company.email,
+  ];
+  doc.font("Helvetica").fontSize(9.5).fillColor(INK);
+  bankLines.forEach((line) => {
+    doc.text(`- ${line}`, PAGE_MARGIN, cy, { width: contentWidth });
+    cy = doc.y + 3;
+  });
+  cy += 16;
+
+  doc.font("Helvetica").fontSize(9.5).fillColor(BODY);
+  doc.text(
+    "Aceptada por su empresa la cotización y los términos que anteceden, y con el solo depósito se entenderá que las partes suscriben en forma automática el contrato de servicios señalado precedentemente, de acuerdo a las cláusulas y condiciones detalladas anteriormente, y que ambas partes declaran suscribir y aceptar expresamente.",
+    PAGE_MARGIN,
+    cy,
+    { width: contentWidth, align: "justify" }
+  );
+  cy = doc.y + 14;
+
+  doc.text("En espera de que nuestra propuesta sea de su conveniencia, quedamos atentos a sus comentarios.", PAGE_MARGIN, cy, {
+    width: contentWidth,
+  });
+  cy = doc.y + 14;
+
+  doc.text("Sin otro particular, saluda muy cordialmente a usted.", PAGE_MARGIN, cy, { width: contentWidth });
+  cy = doc.y + 60;
+
+  const sigWidth = 220;
+  const sigX = pageWidth - PAGE_MARGIN - sigWidth;
+  doc.font("Helvetica-Bold").fontSize(9.5).fillColor(INK).text(company.salesperson.name, sigX, cy, { width: sigWidth, align: "center" });
+  cy = doc.y + 2;
+  doc.font("Helvetica").fontSize(9).fillColor(BRAND).text(company.salesperson.email, sigX, cy, { width: sigWidth, align: "center" });
+  cy = doc.y + 2;
+  doc.fillColor(INK).text(`C: ${company.salesperson.phone}`, sigX, cy, { width: sigWidth, align: "center" });
+  cy = doc.y + 2;
+  doc.fillColor(BRAND).text(company.website, sigX, cy, { width: sigWidth, align: "center" });
+  cy = doc.y + 24;
+
+  try {
+    doc.image(company.logoPath, sigX + (sigWidth - 130) / 2, cy, { width: 130 });
+  } catch {
+    // Logo no disponible: se omite sin romper el documento.
+  }
 
   doc.end();
   return new Promise((resolve, reject) => {

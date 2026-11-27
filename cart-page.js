@@ -96,12 +96,11 @@ function renderCartPage() {
           <div class="cart-summary-row total"><span>Total</span><span>${CLP.format(total)}</span></div>
 
           <form id="cartQuoteForm">
-            <input type="text" id="ccName" placeholder="Nombre o empresa" autocomplete="name" />
-            <input type="email" id="ccEmail" placeholder="Email *" autocomplete="email" required />
-            <input type="tel" id="ccPhone" placeholder="Teléfono" autocomplete="tel" />
-            <input type="text" id="ccRut" placeholder="RUT (opcional)" />
-            <input type="text" id="ccAddress" placeholder="Dirección (opcional)" autocomplete="street-address" />
-            <input type="text" id="ccCity" placeholder="Ciudad (opcional)" autocomplete="address-level2" />
+            <input type="text" id="ccCompany" placeholder="Nombre de la empresa" autocomplete="organization" required />
+            <input type="text" id="ccContact" placeholder="Nombre de contacto" autocomplete="name" required />
+            <input type="email" id="ccEmail" placeholder="Correo corporativo" autocomplete="email" required />
+            <input type="tel" id="ccPhone" placeholder="Teléfono" autocomplete="tel" required />
+            <input type="text" id="ccRut" placeholder="Rut de la empresa" />
             <button type="submit" class="btn btn-primary btn-block">Recibir cotización</button>
             <p class="quote-form-msg" id="ccMsg"></p>
           </form>
@@ -171,12 +170,11 @@ function wireCartEvents(entries) {
         body: JSON.stringify({
           items: validItems,
           client: {
-            name: document.getElementById("ccName").value.trim(),
+            name: document.getElementById("ccCompany").value.trim(),
+            contactName: document.getElementById("ccContact").value.trim(),
             email,
             phone: document.getElementById("ccPhone").value.trim(),
             rut: document.getElementById("ccRut").value.trim(),
-            address: document.getElementById("ccAddress").value.trim(),
-            city: document.getElementById("ccCity").value.trim(),
           },
         }),
       });

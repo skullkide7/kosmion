@@ -66,8 +66,6 @@ function validatePayload(body) {
     email,
     phone: clean(client.phone),
     rut: clean(client.rut),
-    address: clean(client.address),
-    city: clean(client.city),
     contactName: clean(client.contactName),
   };
 
