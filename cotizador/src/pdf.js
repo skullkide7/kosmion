@@ -18,21 +18,30 @@ const SOFT_BG = "#f4f1fb";
 const PAGE_MARGIN = 40;
 
 function drawTableRow(doc, x, y, columns, values, { bold = false, fill = null, align = null } = {}) {
-  const rowHeight = 20;
+  doc.font(bold ? "Helvetica-Bold" : "Helvetica").fontSize(8.5);
+
+  // Alto dinámico: si la descripción (u otra celda) ocupa más de una
+  // línea —p. ej. con "— Entrega: X días" en cotizaciones de varios
+  // productos—, la fila crece en vez de que el texto se desborde
+  // sobre la fila de abajo.
+  let rowHeight = 20;
+  columns.forEach((col, i) => {
+    const text = values[i] == null ? "" : String(values[i]);
+    const h = doc.heightOfString(text, { width: col.width - 8 });
+    rowHeight = Math.max(rowHeight, h + 10);
+  });
+
   let cx = x;
-  doc.font(bold ? "Helvetica-Bold" : "Helvetica").fontSize(8.5).fillColor(INK);
   columns.forEach((col, i) => {
     if (fill) {
       doc.rect(cx, y, col.width, rowHeight).fill(fill);
-      doc.fillColor(INK);
     }
+    doc.fillColor(INK);
     doc.rect(cx, y, col.width, rowHeight).strokeColor(BORDER).lineWidth(0.5).stroke();
     const text = values[i] == null ? "" : String(values[i]);
     doc.text(text, cx + 4, y + 6, {
       width: col.width - 8,
       align: align ? align[i] || "left" : col.align || "left",
-      lineBreak: false,
-      ellipsis: true,
     });
     cx += col.width;
   });
