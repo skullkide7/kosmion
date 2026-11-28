@@ -53,17 +53,19 @@ function render() {
   root.innerHTML = `
     <section class="admin-section">
       <h2>Categorías</h2>
-      <div class="admin-category-grid" id="categoryGridAdmin"></div>
-      <form class="admin-form" id="categoryForm">
-        <label>Nombre de la categoría</label>
-        <input type="text" id="catLabel" placeholder="Ej: Climatización Industrial" required />
-        <label>Ícono</label>
-        <select id="catIcon">${iconOptions("i-gear")}</select>
-        <label>Descripción</label>
-        <textarea id="catDescription" rows="3" placeholder="Texto que se muestra en la página de la categoría"></textarea>
-        <button type="submit" class="btn btn-primary btn-block">+ Nueva categoría</button>
-        <p class="quote-form-msg" id="catMsg"></p>
-      </form>
+      <div class="admin-category-layout">
+        <form class="admin-form" id="categoryForm">
+          <label>Nombre de la categoría</label>
+          <input type="text" id="catLabel" placeholder="Ej: Climatización Industrial" required />
+          <label>Ícono</label>
+          <select id="catIcon">${iconOptions("i-gear")}</select>
+          <label>Descripción</label>
+          <textarea id="catDescription" rows="3" placeholder="Texto que se muestra en la página de la categoría"></textarea>
+          <button type="submit" class="btn btn-primary btn-block">+ Nueva categoría</button>
+          <p class="quote-form-msg" id="catMsg"></p>
+        </form>
+        <div class="admin-category-stack" id="categoryGridAdmin"></div>
+      </div>
     </section>
 
     <section class="admin-section">
@@ -94,19 +96,19 @@ function renderCategories() {
     .map((c) => {
       const count = CATALOG.products.filter((p) => p.category_slug === c.slug).length;
       return `
-        <div class="admin-category-card" data-slug="${c.slug}">
-          <div class="cat-head">
-            <div class="cat-icon"><svg class="icon"><use href="#${c.icon}"/></svg></div>
-            <h4>${c.label}</h4>
-          </div>
-          <div class="cat-count">${count} producto(s)</div>
-          <div class="cat-actions">
+        <div class="admin-category-row" data-slug="${c.slug}">
+          <div class="cat-row-top">
+            <div class="cat-row-left">
+              <div class="cat-icon"><svg class="icon"><use href="#${c.icon}"/></svg></div>
+              <h4>${c.label}</h4>
+            </div>
             ${
               c.slug !== "otros"
                 ? `<button type="button" class="icon-btn danger" data-delete-category="${c.slug}" aria-label="Eliminar categoría"><svg class="icon"><use href="#i-trash"/></svg></button>`
                 : ""
             }
           </div>
+          <div class="cat-count">${count} producto(s)</div>
           <div id="catDeleteConfirm-${c.slug}"></div>
         </div>
       `;

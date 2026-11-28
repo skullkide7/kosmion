@@ -1,30 +1,36 @@
-.admin-wrap { padding: 40px 0 100px; }
+.admin-wrap { padding: 16px 0 100px; }
 .admin-section { margin-bottom: 56px; }
 .admin-section h2 { font-size: 22px; font-weight: 800; margin-bottom: 20px; }
 
-.admin-category-grid {
+.admin-category-layout {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
-  gap: 16px;
-  margin-bottom: 28px;
+  grid-template-columns: 1fr 1.2fr;
+  gap: 32px;
+  align-items: start;
 }
-.admin-category-card {
-  border: 1px solid var(--border);
-  border-radius: var(--radius-md);
-  padding: 18px;
+
+.admin-category-stack {
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: 12px;
 }
-.admin-category-card .cat-head { display: flex; align-items: center; gap: 10px; }
-.admin-category-card .cat-icon {
+.admin-category-row {
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  padding: 16px 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.cat-row-top { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.cat-row-left { display: flex; align-items: center; gap: 12px; min-width: 0; }
+.cat-row-left h4 { font-size: 15px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.cat-icon {
   width: 36px; height: 36px; border-radius: 10px;
   background: var(--brand); color: #fff; display: grid; place-items: center; flex-shrink: 0;
 }
-.admin-category-card .cat-icon .icon { width: 18px; height: 18px; }
-.admin-category-card h4 { font-size: 15px; font-weight: 700; }
-.admin-category-card .cat-count { font-size: 12.5px; color: var(--body); }
-.admin-category-card .cat-actions { display: flex; gap: 8px; margin-top: auto; }
+.cat-icon .icon { width: 18px; height: 18px; }
+.cat-count { font-size: 12.5px; color: var(--body); }
 
 .icon-btn {
   width: 32px; height: 32px; border-radius: 50%;
@@ -76,3 +82,7 @@
 .delete-confirm-box .choices { display: flex; flex-direction: column; gap: 8px; margin: 10px 0; }
 .delete-confirm-box label { display: flex; align-items: center; gap: 8px; font-weight: 500; text-transform: none; font-size: 13px; }
 .delete-confirm-box .btn-row { display: flex; gap: 10px; }
+
+@media (max-width: 760px) {
+  .admin-category-layout { grid-template-columns: 1fr; }
+}
