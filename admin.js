@@ -88,6 +88,21 @@ function render() {
 
   document.getElementById("categoryForm").addEventListener("submit", handleCategorySubmit);
   document.getElementById("newProductBtn").addEventListener("click", () => openProductForm(null));
+
+  syncCategoryStackHeight();
+}
+
+// El formulario de la izquierda manda: la columna de categorías nunca
+// lo estira, solo se le fija el mismo alto (con scroll interno) una
+// vez que el formulario ya está dibujado.
+function syncCategoryStackHeight() {
+  requestAnimationFrame(() => {
+    const form = document.getElementById("categoryForm");
+    const stack = document.getElementById("categoryGridAdmin");
+    if (form && stack) {
+      stack.style.maxHeight = `${form.offsetHeight}px`;
+    }
+  });
 }
 
 function renderCategories() {

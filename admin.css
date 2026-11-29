@@ -6,15 +6,16 @@
   display: grid;
   grid-template-columns: 1fr 1.2fr;
   gap: 32px;
-  align-items: stretch;
+  align-items: start;
 }
 
+/* El alto máximo se fija por JS (admin.js), igual al alto real del
+   formulario de la izquierda, para que éste quede fijo y solo la
+   columna de categorías haga scroll. */
 .admin-category-stack {
   display: flex;
   flex-direction: column;
   gap: 12px;
-  height: 100%;
-  min-height: 0;
   overflow-y: auto;
   padding-right: 6px;
 }
@@ -90,5 +91,4 @@
 
 @media (max-width: 760px) {
   .admin-category-layout { grid-template-columns: 1fr; }
-  .admin-category-stack { height: auto; max-height: 360px; }
 }
