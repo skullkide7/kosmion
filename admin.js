@@ -73,6 +73,10 @@ function render() {
       <h2>Productos</h2>
       <button type="button" class="btn btn-primary" id="newProductBtn" style="margin-bottom:20px;">+ Nuevo producto</button>
       <div id="productFormWrap"></div>
+      <div class="admin-search-wrap">
+        <input type="text" id="productSearch" placeholder="Buscar producto por nombre o código..." autocomplete="off" />
+        <div id="productSearchSuggestions" class="search-suggestions" hidden></div>
+      </div>
       <div style="overflow-x:auto;">
         <table class="admin-product-table">
           <thead id="productTableHead"></thead>
@@ -87,6 +91,10 @@ function render() {
 
   document.getElementById("categoryForm").addEventListener("submit", handleCategorySubmit);
   document.getElementById("newProductBtn").addEventListener("click", () => openProductForm(null));
+  document.getElementById("productSearch").addEventListener("input", handleProductSearchInput);
+  document.getElementById("productSearch").addEventListener("keydown", (e) => {
+    if (e.key === "Escape") hideProductSearchSuggestions();
+  });
 
   syncCategoryStackHeight();
 }
@@ -256,11 +264,24 @@ const PRODUCT_SORT_COLUMNS = {
   entrega: { label: "Entrega", type: "text", get: (p) => p.delivery_time || "" },
 };
 
+// Orden por defecto (sin columna elegida manualmente): categoría A-Z y,
+// dentro de cada categoría, precio de menor a mayor.
+function defaultProductCompare(a, b) {
+  const catCmp = PRODUCT_SORT_COLUMNS.categoria
+    .get(a)
+    .localeCompare(PRODUCT_SORT_COLUMNS.categoria.get(b), "es", { sensitivity: "base" });
+  if (catCmp !== 0) return catCmp;
+  return (Number(a.price) || 0) - (Number(b.price) || 0);
+}
+
 function sortedProducts() {
   const { column, direction } = productSort;
-  if (!column) return CATALOG.products;
-  const config = PRODUCT_SORT_COLUMNS[column];
   const list = [...CATALOG.products];
+  if (!column) {
+    list.sort(defaultProductCompare);
+    return list;
+  }
+  const config = PRODUCT_SORT_COLUMNS[column];
   list.sort((a, b) => {
     const va = config.get(a);
     const vb = config.get(b);
@@ -464,6 +485,77 @@ async function handleProductSubmit(e) {
     msg.className = "quote-form-msg error";
   }
 }
+
+// Quita tildes/mayúsculas para comparar: sigue siendo coincidencia literal
+// de caracteres (substring), nunca una búsqueda difusa/por relevancia.
+function normalizeSearch(str) {
+  return (str || "")
+    .toString()
+    .toLowerCase()
+    .normalize("NFD")
+    .replace(/[̀-ͯ]/g, "");
+}
+
+function hideProductSearchSuggestions() {
+  const box = document.getElementById("productSearchSuggestions");
+  box.hidden = true;
+  box.innerHTML = "";
+}
+
+function handleProductSearchInput(e) {
+  const query = e.target.value.trim();
+  const box = document.getElementById("productSearchSuggestions");
+
+  if (query.length < 4) {
+    hideProductSearchSuggestions();
+    return;
+  }
+
+  const q = normalizeSearch(query);
+  const matches = CATALOG.products.filter(
+    (p) => normalizeSearch(p.title).includes(q) || normalizeSearch(p.code).includes(q)
+  );
+
+  if (matches.length === 0) {
+    box.innerHTML = `<div class="search-suggestion-empty">Sin coincidencias.</div>`;
+    box.hidden = false;
+    return;
+  }
+
+  box.innerHTML = matches
+    .slice(0, 8)
+    .map((p) => {
+      const cat = CATALOG.categories.find((c) => c.slug === p.category_slug);
+      return `
+        <button type="button" class="search-suggestion-item" data-product-id="${p.id}">
+          <strong>${p.title}</strong>
+          <span>${cat ? cat.label : p.category_slug} · ${CLP.format(p.price)}</span>
+        </button>
+      `;
+    })
+    .join("");
+  box.hidden = false;
+
+  box.querySelectorAll("[data-product-id]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      goToProductRow(Number(btn.dataset.productId));
+      document.getElementById("productSearch").value = "";
+      hideProductSearchSuggestions();
+    });
+  });
+}
+
+function goToProductRow(id) {
+  const row = document.querySelector(`tr[data-product-id="${id}"]`);
+  if (!row) return;
+  row.scrollIntoView({ behavior: "smooth", block: "center" });
+  row.classList.add("row-highlight");
+  setTimeout(() => row.classList.remove("row-highlight"), 1600);
+}
+
+document.addEventListener("click", (e) => {
+  if (!e.target.closest(".admin-search-wrap")) hideProductSearchSuggestions();
+});
 
 document.getElementById("logoutBtn").addEventListener("click", async () => {
   await api("/api/admin/logout", { method: "POST" });

@@ -71,6 +71,29 @@
 .admin-form .row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
 .admin-form .thumb-preview { width: 90px; height: 90px; border-radius: var(--radius-md); object-fit: cover; background: #fff; border: 1px solid var(--border); }
 
+.admin-search-wrap { position: relative; max-width: 420px; margin-bottom: 20px; }
+.admin-search-wrap input {
+  width: 100%; padding: 10px 14px; border: 1px solid var(--border);
+  border-radius: var(--radius-md); font-size: 14px; font-family: inherit;
+}
+.search-suggestions {
+  position: absolute; top: calc(100% + 6px); left: 0; right: 0;
+  background: var(--white); border: 1px solid var(--border); border-radius: var(--radius-md);
+  box-shadow: 0 8px 24px rgba(11, 11, 20, 0.12); max-height: 280px; overflow-y: auto; z-index: 20;
+}
+.search-suggestion-item {
+  display: flex; flex-direction: column; gap: 2px; width: 100%; text-align: left;
+  padding: 10px 14px; border: none; border-bottom: 1px solid var(--border);
+  background: none; cursor: pointer; font: inherit;
+}
+.search-suggestion-item:last-child { border-bottom: none; }
+.search-suggestion-item:hover { background: rgba(11, 11, 20, 0.04); }
+.search-suggestion-item span { font-size: 12.5px; color: var(--body-soft); }
+.search-suggestion-empty { padding: 10px 14px; font-size: 13px; color: var(--body-soft); }
+
+@keyframes rowHighlightFlash { from { background: #fff6cc; } to { background: transparent; } }
+.row-highlight { animation: rowHighlightFlash 1.6s ease-out; }
+
 .admin-product-table { width: 100%; border-collapse: collapse; }
 .admin-product-table th {
   text-align: left; padding: 8px; font-size: 12px; text-transform: uppercase;
