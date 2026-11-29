@@ -1,4 +1,4 @@
-.admin-wrap { padding: 0 0 100px; }
+.admin-wrap { padding: 96px 0 100px; }
 .admin-section { padding: 0; margin-bottom: 56px; }
 .admin-section h2 { font-size: 22px; font-weight: 800; margin-bottom: 20px; }
 
@@ -6,13 +6,16 @@
   display: grid;
   grid-template-columns: 1fr 1.2fr;
   gap: 32px;
-  align-items: start;
+  align-items: stretch;
 }
 
 .admin-category-stack {
   display: flex;
   flex-direction: column;
   gap: 12px;
+  height: 100%;
+  overflow-y: auto;
+  padding-right: 6px;
 }
 .admin-category-row {
   border: 1px solid var(--border);
@@ -21,6 +24,7 @@
   display: flex;
   flex-direction: column;
   gap: 6px;
+  flex-shrink: 0;
 }
 .cat-row-top { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .cat-row-left { display: flex; align-items: center; gap: 12px; min-width: 0; }
@@ -85,4 +89,5 @@
 
 @media (max-width: 760px) {
   .admin-category-layout { grid-template-columns: 1fr; }
+  .admin-category-stack { height: auto; max-height: 360px; }
 }
