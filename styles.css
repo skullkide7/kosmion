@@ -761,6 +761,7 @@ footer { background: var(--brand-soft); padding-top: 72px; }
   align-self: stretch;
   justify-content: center;
 }
+.contact-info-logo { height: 32px; width: auto; align-self: flex-start; }
 .contact-info-col h3 {
   font-family: "Integral CF", "Satoshi", sans-serif;
   font-weight: 800;
