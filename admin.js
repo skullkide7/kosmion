@@ -71,12 +71,14 @@ function render() {
 
     <section class="admin-section">
       <h2>Productos</h2>
-      <button type="button" class="btn btn-primary" id="newProductBtn" style="margin-bottom:20px;">+ Nuevo producto</button>
-      <div id="productFormWrap"></div>
-      <div class="admin-search-wrap">
-        <input type="text" id="productSearch" placeholder="Buscar producto por nombre o código..." autocomplete="off" />
-        <div id="productSearchSuggestions" class="search-suggestions" hidden></div>
+      <div class="admin-product-toolbar">
+        <button type="button" class="btn btn-primary" id="newProductBtn">+ Nuevo producto</button>
+        <div class="admin-search-wrap">
+          <input type="text" id="productSearch" placeholder="Buscar producto por nombre o código..." autocomplete="off" />
+          <div id="productSearchSuggestions" class="search-suggestions" hidden></div>
+        </div>
       </div>
+      <div id="productFormWrap"></div>
       <div style="overflow-x:auto;">
         <table class="admin-product-table">
           <thead id="productTableHead"></thead>
