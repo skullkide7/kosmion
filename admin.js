@@ -508,7 +508,7 @@ function handleProductSearchInput(e) {
   const query = e.target.value.trim();
   const box = document.getElementById("productSearchSuggestions");
 
-  if (query.length < 4) {
+  if (query.length < 2) {
     hideProductSearchSuggestions();
     return;
   }
