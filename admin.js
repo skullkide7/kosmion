@@ -75,9 +75,7 @@ function render() {
       <div id="productFormWrap"></div>
       <div style="overflow-x:auto;">
         <table class="admin-product-table">
-          <thead>
-            <tr><th>Foto</th><th>Producto</th><th>Categoría</th><th>Precio</th><th>Entrega</th><th>Acciones</th></tr>
-          </thead>
+          <thead id="productTableHead"></thead>
           <tbody id="productTableBody"></tbody>
         </table>
       </div>
@@ -242,9 +240,73 @@ async function handleCategorySubmit(e) {
   }
 }
 
+let productSort = { column: null, direction: "asc" };
+
+const PRODUCT_SORT_COLUMNS = {
+  title: { label: "Producto", type: "text", get: (p) => p.title || "" },
+  categoria: {
+    label: "Categoría",
+    type: "text",
+    get: (p) => {
+      const cat = CATALOG.categories.find((c) => c.slug === p.category_slug);
+      return cat ? cat.label : p.category_slug || "";
+    },
+  },
+  precio: { label: "Precio", type: "number", get: (p) => Number(p.price) || 0 },
+  entrega: { label: "Entrega", type: "text", get: (p) => p.delivery_time || "" },
+};
+
+function sortedProducts() {
+  const { column, direction } = productSort;
+  if (!column) return CATALOG.products;
+  const config = PRODUCT_SORT_COLUMNS[column];
+  const list = [...CATALOG.products];
+  list.sort((a, b) => {
+    const va = config.get(a);
+    const vb = config.get(b);
+    const cmp = config.type === "number" ? va - vb : String(va).localeCompare(String(vb), "es", { sensitivity: "base" });
+    return direction === "desc" ? -cmp : cmp;
+  });
+  return list;
+}
+
+function setProductSort(column) {
+  if (productSort.column === column) {
+    productSort.direction = productSort.direction === "asc" ? "desc" : "asc";
+  } else {
+    productSort.column = column;
+    productSort.direction = "asc";
+  }
+  renderProducts();
+}
+
+function renderProductTableHead() {
+  const thead = document.getElementById("productTableHead");
+  const cols = [
+    { key: null, label: "Foto" },
+    { key: "title", label: "Producto" },
+    { key: "categoria", label: "Categoría" },
+    { key: "precio", label: "Precio" },
+    { key: "entrega", label: "Entrega" },
+    { key: null, label: "Acciones" },
+  ];
+  thead.innerHTML = `<tr>${cols
+    .map((c) => {
+      if (!c.key) return `<th>${c.label}</th>`;
+      const active = productSort.column === c.key;
+      const arrow = active ? (productSort.direction === "asc" ? (c.key === "precio" ? "↑" : "A→Z") : c.key === "precio" ? "↓" : "Z→A") : "";
+      return `<th class="sortable-th${active ? " active" : ""}" data-sort-col="${c.key}">${c.label}${arrow ? ` <span class="sort-arrow">${arrow}</span>` : ""}</th>`;
+    })
+    .join("")}</tr>`;
+  thead.querySelectorAll("[data-sort-col]").forEach((th) => {
+    th.addEventListener("click", () => setProductSort(th.dataset.sortCol));
+  });
+}
+
 function renderProducts() {
+  renderProductTableHead();
   const tbody = document.getElementById("productTableBody");
-  tbody.innerHTML = CATALOG.products
+  tbody.innerHTML = sortedProducts()
     .map((p) => {
       const cat = CATALOG.categories.find((c) => c.slug === p.category_slug);
       const thumb = p.image_url
