@@ -1,5 +1,5 @@
 const { requireAdmin } = require("../../lib/auth.js");
-const { createCategory, deleteCategory, OTROS_SLUG } = require("../../lib/catalog.js");
+const { createCategory, updateCategory, deleteCategory, OTROS_SLUG } = require("../../lib/catalog.js");
 
 const ICONS = ["i-bolt", "i-chip", "i-code", "i-sensor", "i-battery", "i-gear", "i-shield", "i-truck", "i-star", "i-eye", "i-flame", "i-snow", "i-wind"];
 
@@ -17,6 +17,26 @@ module.exports = async (req, res) => {
         label: label.trim(),
         icon: ICONS.includes(icon) ? icon : "i-gear",
         description: (description || "").trim(),
+      });
+      res.status(200).json({ ok: true, category });
+      return;
+    }
+
+    if (req.method === "PUT") {
+      const slug = req.query?.slug;
+      if (!slug) {
+        res.status(400).json({ ok: false, error: "Falta el slug de la categoría a editar." });
+        return;
+      }
+      const { label, icon, description } = req.body || {};
+      if (label != null && !label.trim()) {
+        res.status(400).json({ ok: false, error: "El nombre de la categoría es obligatorio." });
+        return;
+      }
+      const category = await updateCategory(slug, {
+        label: label != null ? label.trim() : undefined,
+        icon: ICONS.includes(icon) ? icon : undefined,
+        description: description != null ? description.trim() : undefined,
       });
       res.status(200).json({ ok: true, category });
       return;

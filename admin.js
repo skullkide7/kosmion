@@ -8,6 +8,7 @@ const CLP = new Intl.NumberFormat("es-CL", { style: "currency", currency: "CLP",
 let CATALOG = { categories: [], products: [] };
 let editingProductId = null;
 let pendingImageUrl = null;
+let editingCategorySlug = null;
 
 const root = document.getElementById("adminRoot");
 
@@ -116,14 +117,17 @@ function renderCategories() {
             <div class="cat-row-left">
               <div class="cat-icon"><svg class="icon"><use href="#${c.icon}"/></svg></div>
               <h4>${c.label}</h4>
+              <span class="cat-count">${count} producto(s)</span>
             </div>
-            ${
-              c.slug !== "otros"
-                ? `<button type="button" class="icon-btn danger" data-delete-category="${c.slug}" aria-label="Eliminar categoría"><svg class="icon"><use href="#i-trash"/></svg></button>`
-                : ""
-            }
+            <div class="admin-row-actions">
+              <button type="button" class="icon-btn primary" data-edit-category="${c.slug}" aria-label="Editar categoría"><svg class="icon"><use href="#i-edit"/></svg></button>
+              ${
+                c.slug !== "otros"
+                  ? `<button type="button" class="icon-btn danger" data-delete-category="${c.slug}" aria-label="Eliminar categoría"><svg class="icon"><use href="#i-trash"/></svg></button>`
+                  : ""
+              }
+            </div>
           </div>
-          <div class="cat-count">${count} producto(s)</div>
           <div id="catDeleteConfirm-${c.slug}"></div>
         </div>
       `;
@@ -133,6 +137,46 @@ function renderCategories() {
   grid.querySelectorAll("[data-delete-category]").forEach((btn) => {
     btn.addEventListener("click", () => showDeleteCategoryConfirm(btn.dataset.deleteCategory));
   });
+  grid.querySelectorAll("[data-edit-category]").forEach((btn) => {
+    btn.addEventListener("click", () => openCategoryEdit(btn.dataset.editCategory));
+  });
+}
+
+function openCategoryEdit(slug) {
+  const category = CATALOG.categories.find((c) => c.slug === slug);
+  if (!category) return;
+  editingCategorySlug = slug;
+
+  document.getElementById("catLabel").value = category.label;
+  document.getElementById("catIcon").value = category.icon;
+  document.getElementById("catDescription").value = category.description || "";
+
+  const submitBtn = document.querySelector("#categoryForm button[type=submit]");
+  submitBtn.textContent = "Guardar cambios";
+
+  let cancelBtn = document.getElementById("catCancelEdit");
+  if (!cancelBtn) {
+    cancelBtn = document.createElement("button");
+    cancelBtn.type = "button";
+    cancelBtn.id = "catCancelEdit";
+    cancelBtn.className = "btn btn-outline btn-block";
+    cancelBtn.textContent = "Cancelar edición";
+    submitBtn.insertAdjacentElement("afterend", cancelBtn);
+    cancelBtn.addEventListener("click", resetCategoryForm);
+  }
+
+  document.getElementById("catLabel").focus();
+  syncCategoryStackHeight();
+}
+
+function resetCategoryForm() {
+  editingCategorySlug = null;
+  const form = document.getElementById("categoryForm");
+  form.reset();
+  document.querySelector("#categoryForm button[type=submit]").textContent = "+ Nueva categoría";
+  const cancelBtn = document.getElementById("catCancelEdit");
+  if (cancelBtn) cancelBtn.remove();
+  syncCategoryStackHeight();
 }
 
 function showDeleteCategoryConfirm(slug) {
@@ -181,8 +225,15 @@ async function handleCategorySubmit(e) {
   const description = document.getElementById("catDescription").value.trim();
   if (!label) return;
 
-  const data = await api("/api/admin/categories", { method: "POST", body: JSON.stringify({ label, icon, description }) });
+  const data = editingCategorySlug
+    ? await api(`/api/admin/categories?slug=${encodeURIComponent(editingCategorySlug)}`, {
+        method: "PUT",
+        body: JSON.stringify({ label, icon, description }),
+      })
+    : await api("/api/admin/categories", { method: "POST", body: JSON.stringify({ label, icon, description }) });
+
   if (data.ok) {
+    editingCategorySlug = null;
     await loadCatalog();
     render();
   } else {
