@@ -784,7 +784,7 @@ footer { background: var(--brand-soft); padding-top: 72px; }
 .cart-list { display: flex; flex-direction: column; gap: 16px; }
 .cart-item {
   display: grid;
-  grid-template-columns: 72px 1fr auto auto;
+  grid-template-columns: 72px 1fr auto auto auto;
   align-items: center;
   gap: 16px;
   padding: 16px;

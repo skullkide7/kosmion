@@ -23,6 +23,7 @@ function renderCartItem(entry) {
           <div class="meta">Puede haber sido eliminado o renombrado en el catálogo.</div>
         </div>
         <div></div>
+        <div></div>
         <button type="button" class="remove-btn" data-remove data-category="${category}" data-slug="${productSlug}" aria-label="Quitar">
           <svg class="icon"><use href="#i-minus"/></svg>
         </button>
