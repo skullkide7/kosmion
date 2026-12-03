@@ -799,8 +799,13 @@ footer { background: var(--brand-soft); padding-top: 72px; }
 .cart-item .meta { font-size: 13px; color: var(--body); margin-top: 2px; }
 .cart-item .price { font-weight: 700; white-space: nowrap; }
 .cart-item .qty-stepper { transform: scale(0.9); }
-.cart-item .remove-btn { background: none; border: none; color: var(--body-soft); cursor: pointer; padding: 6px; }
-.cart-item .remove-btn:hover { color: #d61f1f; }
+.cart-item .remove-btn {
+  width: 36px; height: 36px; border-radius: 50%;
+  border: 1px solid var(--border); background: none; color: var(--body-soft);
+  display: grid; place-items: center; cursor: pointer; padding: 0;
+}
+.cart-item .remove-btn .icon { width: 17px; height: 17px; }
+.cart-item .remove-btn:hover { background: #d61f1f; border-color: #d61f1f; color: #fff; }
 .cart-item.unavailable { opacity: 0.55; }
 
 .cart-empty { padding: 60px 0; text-align: center; color: var(--body); }

@@ -25,7 +25,7 @@ function renderCartItem(entry) {
         <div></div>
         <div></div>
         <button type="button" class="remove-btn" data-remove data-category="${category}" data-slug="${productSlug}" aria-label="Quitar">
-          <svg class="icon"><use href="#i-minus"/></svg>
+          <svg class="icon"><use href="#i-trash"/></svg>
         </button>
       </div>
     `;
@@ -51,7 +51,7 @@ function renderCartItem(entry) {
       </div>
       <div class="price">${CLP.format(lineTotal)}</div>
       <button type="button" class="remove-btn" data-remove data-category="${category}" data-slug="${productSlug}" aria-label="Quitar">
-        <svg class="icon"><use href="#i-minus"/></svg>
+        <svg class="icon"><use href="#i-trash"/></svg>
       </button>
     </div>
   `;
