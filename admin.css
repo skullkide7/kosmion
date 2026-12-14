@@ -33,10 +33,19 @@
 .cat-row-left .cat-count { white-space: nowrap; flex-shrink: 0; }
 .cat-icon {
   width: 36px; height: 36px; border-radius: 10px;
-  background: var(--brand); color: #fff; display: grid; place-items: center; flex-shrink: 0;
+  color: #fff; display: grid; place-items: center; flex-shrink: 0; overflow: hidden;
 }
 .cat-icon .icon { width: 18px; height: 18px; }
 .cat-count { font-size: 12.5px; color: var(--body); }
+
+.color-swatch-row { display: flex; flex-wrap: wrap; gap: 8px; }
+.color-swatch-label { cursor: pointer; display: inline-block; }
+.color-swatch-label input { position: absolute; opacity: 0; width: 0; height: 0; }
+.color-swatch {
+  display: block; width: 28px; height: 28px; border-radius: 50%;
+  border: 2px solid transparent; box-shadow: inset 0 0 0 1px rgba(11, 11, 20, 0.08);
+}
+.color-swatch-label input:checked + .color-swatch { border-color: var(--ink); }
 
 .icon-btn {
   width: 32px; height: 32px; border-radius: 50%;

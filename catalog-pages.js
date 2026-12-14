@@ -55,7 +55,7 @@ function renderCategoryPage() {
       return `
         <div class="product-card-wrap">
           <a class="product-card" href="/${slug}/${productSlug(p)}">
-            <div class="product-photo concept-${slug}">
+            <div class="product-photo cat-color-${meta.color}">
               ${photoOrBadge(p, meta)}
             </div>
             <h4>${p.title}</h4>
@@ -77,7 +77,11 @@ function renderCategoryPage() {
     <div class="wrap">
       <div class="breadcrumb"><a href="/">Inicio</a> / ${meta.label}</div>
       <div class="category-title-row">
-        <div class="category-icon-badge concept-${slug}"><svg class="icon"><use href="#${meta.icon}"/></svg></div>
+        <div class="category-icon-badge cat-color-${meta.color}">${
+          meta.imageUrl
+            ? `<img src="${meta.imageUrl}" alt="" style="width:100%;height:100%;object-fit:cover;border-radius:inherit;" />`
+            : `<svg class="icon"><use href="#${meta.icon}"/></svg>`
+        }</div>
         <h1>${meta.label}</h1>
       </div>
       <p class="category-intro">${meta.description}</p>
@@ -131,10 +135,10 @@ function renderProductPage() {
       <div class="breadcrumb"><a href="/">Inicio</a> / <a href="/${slug}">${meta.label}</a> / ${product.title}</div>
       <div class="product-detail">
         <div>
-          <div class="gallery-main concept-${slug}">${mainPhoto}</div>
+          <div class="gallery-main cat-color-${meta.color}">${mainPhoto}</div>
           <div class="gallery-thumbs">
             ${[0, 1, 2, 3]
-              .map((i) => `<div class="thumb concept-${slug} ${i === 0 ? "active" : ""}" data-i="${i}">${thumbContent}</div>`)
+              .map((i) => `<div class="thumb cat-color-${meta.color} ${i === 0 ? "active" : ""}" data-i="${i}">${thumbContent}</div>`)
               .join("")}
           </div>
         </div>

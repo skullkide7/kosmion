@@ -19,14 +19,14 @@ function renderStars(rating) {
 }
 
 function renderProductCard(p) {
-  const meta = CONCEPT_META[p.concept] || { icon: "i-gear", label: p.concept };
+  const meta = CONCEPT_META[p.concept] || { icon: "i-gear", label: p.concept, color: "gray" };
   const discountPct = p.originalPrice ? Math.round((1 - p.price / p.originalPrice) * 100) : null;
   const photo = p.imageUrl
     ? `<img src="${p.imageUrl}" alt="" style="width:100%;height:100%;object-fit:cover;border-radius:inherit;" />`
     : `<span class="letter-badge">${p.title.charAt(0).toUpperCase()}</span><svg class="icon"><use href="#${meta.icon}"/></svg>`;
   return `
     <a class="product-card" href="/${p.concept}/${productSlug(p)}">
-      <div class="product-photo concept-${p.concept}">
+      <div class="product-photo cat-color-${meta.color}">
         ${photo}
       </div>
       <span class="product-concept-tag">${meta.label}</span>
@@ -58,9 +58,12 @@ function renderHomeCatalogSections() {
       .filter((slug) => slug !== "otros")
       .map((slug) => {
         const meta = CONCEPT_META[slug];
+        const badge = meta.imageUrl
+          ? `<img src="${meta.imageUrl}" alt="" style="width:100%;height:100%;object-fit:cover;border-radius:inherit;" />`
+          : `<svg class="icon"><use href="#${meta.icon}"/></svg>`;
         return `
           <a class="service-card" href="/${slug}">
-            <div class="service-icon concept-${slug}"><svg class="icon"><use href="#${meta.icon}"/></svg></div>
+            <div class="service-icon cat-color-${meta.color}">${badge}</div>
             <h3>${meta.label}</h3>
             <p>${meta.description}</p>
             <span class="cta">Ver productos <svg class="icon"><use href="#i-arrow"/></svg></span>

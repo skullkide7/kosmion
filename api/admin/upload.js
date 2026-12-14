@@ -17,7 +17,7 @@ module.exports = async (req, res) => {
   if (!requireAdmin(req, res)) return;
 
   try {
-    const { filename, contentType, dataBase64 } = req.body || {};
+    const { filename, contentType, dataBase64, folder } = req.body || {};
     if (!filename || !contentType || !dataBase64) {
       res.status(400).json({ ok: false, error: "Falta el archivo a subir." });
       return;
@@ -34,7 +34,8 @@ module.exports = async (req, res) => {
     }
 
     const safeName = filename.replace(/[^a-zA-Z0-9._-]/g, "-").slice(-80);
-    const blob = await put(`productos/${Date.now()}-${safeName}`, buffer, {
+    const safeFolder = folder === "categorias" ? "categorias" : "productos";
+    const blob = await put(`${safeFolder}/${Date.now()}-${safeName}`, buffer, {
       access: "public",
       contentType,
       addRandomSuffix: true,

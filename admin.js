@@ -3,12 +3,25 @@
 // requiere sesión). Todo vanilla JS, sin build.
 
 const ICONS = ["i-bolt", "i-chip", "i-code", "i-sensor", "i-battery", "i-gear", "i-shield", "i-truck", "i-star", "i-eye", "i-flame", "i-snow", "i-wind"];
+const COLORS = [
+  { key: "purple", label: "Morado" },
+  { key: "dark", label: "Gris oscuro" },
+  { key: "blue", label: "Azul" },
+  { key: "orange", label: "Naranjo" },
+  { key: "green", label: "Verde" },
+  { key: "gray", label: "Gris" },
+  { key: "red", label: "Rojo" },
+  { key: "teal", label: "Verde azulado" },
+  { key: "gold", label: "Dorado" },
+  { key: "pink", label: "Rosado" },
+];
 const CLP = new Intl.NumberFormat("es-CL", { style: "currency", currency: "CLP", maximumFractionDigits: 0 });
 
 let CATALOG = { categories: [], products: [] };
 let editingProductId = null;
 let pendingImageUrl = null;
 let editingCategorySlug = null;
+let pendingCategoryImageUrl = null;
 
 const root = document.getElementById("adminRoot");
 
@@ -44,6 +57,17 @@ function iconOptions(selected) {
   return ICONS.map((i) => `<option value="${i}" ${i === selected ? "selected" : ""}>${i}</option>`).join("");
 }
 
+function colorSwatches(selected) {
+  return COLORS.map(
+    (c) => `
+      <label class="color-swatch-label" title="${c.label}">
+        <input type="radio" name="catColor" value="${c.key}" ${c.key === selected ? "checked" : ""} />
+        <span class="color-swatch cat-color-${c.key}"></span>
+      </label>
+    `
+  ).join("");
+}
+
 function categoryOptions(selected) {
   return CATALOG.categories
     .map((c) => `<option value="${c.slug}" ${c.slug === selected ? "selected" : ""}>${c.label}</option>`)
@@ -60,6 +84,12 @@ function render() {
           <input type="text" id="catLabel" placeholder="Ej: Climatización Industrial" required />
           <label>Ícono</label>
           <select id="catIcon">${iconOptions("i-gear")}</select>
+          <label>Color</label>
+          <div class="color-swatch-row" id="catColorRow">${colorSwatches("purple")}</div>
+          <label>Foto (opcional, reemplaza el ícono)</label>
+          <div id="catPhotoPreviewWrap"><div id="catPhotoPreview"></div></div>
+          <input type="file" id="catPhoto" accept="image/png,image/jpeg,image/webp,image/gif" />
+          <p class="quote-form-msg" id="catPhotoMsg"></p>
           <label>Descripción</label>
           <textarea id="catDescription" rows="3" placeholder="Texto que se muestra en la página de la categoría"></textarea>
           <button type="submit" class="btn btn-primary btn-block">+ Nueva categoría</button>
@@ -92,6 +122,7 @@ function render() {
   renderProducts();
 
   document.getElementById("categoryForm").addEventListener("submit", handleCategorySubmit);
+  document.getElementById("catPhoto").addEventListener("change", handleCategoryPhotoChange);
   document.getElementById("newProductBtn").addEventListener("click", () => openProductForm(null));
   document.getElementById("productSearch").addEventListener("input", handleProductSearchInput);
   document.getElementById("productSearch").addEventListener("keydown", (e) => {
@@ -119,11 +150,14 @@ function renderCategories() {
   grid.innerHTML = CATALOG.categories
     .map((c) => {
       const count = CATALOG.products.filter((p) => p.category_slug === c.slug).length;
+      const catBadge = c.image_url
+        ? `<img src="${c.image_url}" alt="" style="width:100%;height:100%;object-fit:cover;border-radius:inherit;" />`
+        : `<svg class="icon"><use href="#${c.icon}"/></svg>`;
       return `
         <div class="admin-category-row" data-slug="${c.slug}">
           <div class="cat-row-top">
             <div class="cat-row-left">
-              <div class="cat-icon"><svg class="icon"><use href="#${c.icon}"/></svg></div>
+              <div class="cat-icon cat-color-${c.color}">${catBadge}</div>
               <h4>${c.label}</h4>
               <span class="cat-count">${count} producto(s)</span>
             </div>
@@ -150,6 +184,60 @@ function renderCategories() {
   });
 }
 
+function renderCategoryPhotoPreview() {
+  const wrap = document.getElementById("catPhotoPreviewWrap");
+  if (!wrap) return;
+  wrap.innerHTML = pendingCategoryImageUrl
+    ? `
+      <img class="thumb-preview" id="catPhotoPreview" src="${pendingCategoryImageUrl}" alt="" />
+      <button type="button" class="btn btn-outline" id="catPhotoRemove" style="margin-top:8px;">Quitar foto</button>
+    `
+    : `<div id="catPhotoPreview"></div>`;
+  const removeBtn = document.getElementById("catPhotoRemove");
+  if (removeBtn) {
+    removeBtn.addEventListener("click", () => {
+      pendingCategoryImageUrl = "";
+      renderCategoryPhotoPreview();
+    });
+  }
+}
+
+async function handleCategoryPhotoChange(e) {
+  const file = e.target.files[0];
+  if (!file) return;
+  const msg = document.getElementById("catPhotoMsg");
+
+  if (file.size > 4 * 1024 * 1024) {
+    msg.textContent = "La imagen es muy pesada (máximo 4 MB).";
+    msg.className = "quote-form-msg error";
+    e.target.value = "";
+    return;
+  }
+
+  msg.textContent = "Subiendo...";
+  msg.className = "quote-form-msg";
+
+  const reader = new FileReader();
+  reader.onload = async () => {
+    const dataUrl = reader.result;
+    const dataBase64 = dataUrl.split(",")[1];
+    const data = await api("/api/admin/upload", {
+      method: "POST",
+      body: JSON.stringify({ filename: file.name, contentType: file.type, dataBase64, folder: "categorias" }),
+    });
+    if (data.ok) {
+      pendingCategoryImageUrl = data.url;
+      renderCategoryPhotoPreview();
+      msg.textContent = "Imagen subida.";
+      msg.className = "quote-form-msg success";
+    } else {
+      msg.textContent = data.error;
+      msg.className = "quote-form-msg error";
+    }
+  };
+  reader.readAsDataURL(file);
+}
+
 function openCategoryEdit(slug) {
   const category = CATALOG.categories.find((c) => c.slug === slug);
   if (!category) return;
@@ -157,6 +245,10 @@ function openCategoryEdit(slug) {
 
   document.getElementById("catLabel").value = category.label;
   document.getElementById("catIcon").value = category.icon;
+  const colorRadio = document.querySelector(`#catColorRow input[value="${category.color}"]`);
+  if (colorRadio) colorRadio.checked = true;
+  pendingCategoryImageUrl = category.image_url || null;
+  renderCategoryPhotoPreview();
   document.getElementById("catDescription").value = category.description || "";
 
   const submitBtn = document.querySelector("#categoryForm button[type=submit]");
@@ -179,8 +271,11 @@ function openCategoryEdit(slug) {
 
 function resetCategoryForm() {
   editingCategorySlug = null;
+  pendingCategoryImageUrl = null;
   const form = document.getElementById("categoryForm");
   form.reset();
+  renderCategoryPhotoPreview();
+  document.getElementById("catPhotoMsg").textContent = "";
   document.querySelector("#categoryForm button[type=submit]").textContent = "+ Nueva categoría";
   const cancelBtn = document.getElementById("catCancelEdit");
   if (cancelBtn) cancelBtn.remove();
@@ -230,18 +325,23 @@ async function handleCategorySubmit(e) {
   const msg = document.getElementById("catMsg");
   const label = document.getElementById("catLabel").value.trim();
   const icon = document.getElementById("catIcon").value;
+  const colorInput = document.querySelector('#catColorRow input[name="catColor"]:checked');
+  const color = colorInput ? colorInput.value : "purple";
   const description = document.getElementById("catDescription").value.trim();
   if (!label) return;
+
+  const payload = { label, icon, color, description, imageUrl: pendingCategoryImageUrl };
 
   const data = editingCategorySlug
     ? await api(`/api/admin/categories?slug=${encodeURIComponent(editingCategorySlug)}`, {
         method: "PUT",
-        body: JSON.stringify({ label, icon, description }),
+        body: JSON.stringify(payload),
       })
-    : await api("/api/admin/categories", { method: "POST", body: JSON.stringify({ label, icon, description }) });
+    : await api("/api/admin/categories", { method: "POST", body: JSON.stringify(payload) });
 
   if (data.ok) {
     editingCategorySlug = null;
+    pendingCategoryImageUrl = null;
     await loadCatalog();
     render();
   } else {
@@ -334,7 +434,7 @@ function renderProducts() {
       const cat = CATALOG.categories.find((c) => c.slug === p.category_slug);
       const thumb = p.image_url
         ? `<img class="admin-product-thumb" src="${p.image_url}" alt="" />`
-        : `<div class="admin-product-thumb-icon" style="background:var(--brand)"><svg class="icon"><use href="#${cat ? cat.icon : "i-gear"}"/></svg></div>`;
+        : `<div class="admin-product-thumb-icon cat-color-${cat ? cat.color : "gray"}"><svg class="icon"><use href="#${cat ? cat.icon : "i-gear"}"/></svg></div>`;
       return `
         <tr data-product-id="${p.id}">
           <td>${thumb}</td>

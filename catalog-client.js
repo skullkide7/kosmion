@@ -77,7 +77,7 @@ async function loadCatalog() {
     if (data.ok) {
       CONCEPT_META = {};
       data.categories.forEach((c) => {
-        CONCEPT_META[c.slug] = { label: c.label, icon: c.icon, description: c.description };
+        CONCEPT_META[c.slug] = { label: c.label, icon: c.icon, description: c.description, color: c.color, imageUrl: c.image_url || null };
       });
       PRODUCTS = data.products.map(normalizeProduct);
     }
