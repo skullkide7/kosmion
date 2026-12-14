@@ -217,6 +217,8 @@ header.site-header {
   object-fit: contain;
   display: block;
 }
+.logo-chip.logo-chip-icon { height: 64px; padding: 8px 20px; }
+.logo-chip.logo-chip-icon img { height: 46px; }
 .logo-chip.logo-chip-text {
   color: var(--ink);
   font-weight: 700;
