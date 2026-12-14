@@ -234,16 +234,34 @@ header.site-header {
 .logos-strip { background: var(--ink); padding: 26px 0; overflow: hidden; }
 .logos-track {
   display: flex;
-  gap: 64px;
+  gap: 28px;
   align-items: center;
   width: max-content;
-  animation: scroll-left 28s linear infinite;
+  /* 49s = la misma velocidad que antes (28s para 8 ítems), ahora con 14. */
+  animation: scroll-left 49s linear infinite;
 }
-.logos-track span {
-  color: rgba(255, 255, 255, 0.55);
+.logo-chip {
+  background: #fff;
+  border-radius: 12px;
+  padding: 10px 22px;
+  height: 56px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+.logo-chip img {
+  height: 26px;
+  width: auto;
+  max-width: 150px;
+  object-fit: contain;
+  display: block;
+}
+.logo-chip.logo-chip-text {
+  color: var(--ink);
   font-weight: 700;
-  font-size: 19px;
-  letter-spacing: 0.08em;
+  font-size: 15px;
+  letter-spacing: 0.02em;
   white-space: nowrap;
 }
 @keyframes scroll-left {
