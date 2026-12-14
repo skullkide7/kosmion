@@ -43,6 +43,20 @@ const CONCEPT_SPECS = {
 let PRODUCTS = [];
 let CONCEPT_META = {};
 
+// El catálogo se pide una sola vez por página y de forma asíncrona, pero
+// los <script> que lo consumen (script.js, catalog-pages.js, cart-page.js)
+// se cargan como tags normales sin defer. En una conexión lenta el último
+// de esos scripts puede terminar de descargarse DESPUÉS de que la petición
+// a /api/catalog ya haya resuelto, perdiéndose el evento "catalog:ready"
+// para siempre (la página queda en blanco hasta recargar). onCatalogReady
+// evita esa carrera: si el catálogo ya está listo, llama al callback de
+// inmediato; si no, se suscribe al evento como antes.
+window.catalogReady = false;
+function onCatalogReady(callback) {
+  if (window.catalogReady) callback();
+  else document.addEventListener("catalog:ready", callback);
+}
+
 function productSlug(p) {
   return p.slug;
 }
@@ -84,6 +98,7 @@ async function loadCatalog() {
   } catch (e) {
     console.error("No se pudo cargar el catálogo:", e);
   }
+  window.catalogReady = true;
   document.dispatchEvent(new CustomEvent("catalog:ready"));
 }
 

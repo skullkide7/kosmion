@@ -281,7 +281,7 @@ function renderProductPage() {
   // Botón "Comprar" — deshabilitado por ahora, a propósito.
 }
 
-document.addEventListener("catalog:ready", () => {
+onCatalogReady(() => {
   renderCategoryPage();
   renderProductPage();
 });

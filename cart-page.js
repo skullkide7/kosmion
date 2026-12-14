@@ -198,4 +198,4 @@ function wireCartEvents(entries) {
   });
 }
 
-document.addEventListener("catalog:ready", renderCartPage);
+onCatalogReady(renderCartPage);

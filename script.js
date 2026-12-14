@@ -74,7 +74,7 @@ function renderHomeCatalogSections() {
   }
 }
 
-document.addEventListener("catalog:ready", renderHomeCatalogSections);
+onCatalogReady(renderHomeCatalogSections);
 
 // Mobile nav toggle
 const menuToggle = document.getElementById("menuToggle");
