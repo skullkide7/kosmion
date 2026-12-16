@@ -21,6 +21,11 @@ module.exports = async (req, res) => {
       res.status(429).json({ ok: false, error: "Demasiados intentos. Espera un momento." });
       return;
     }
+    // Sin limitador no se aceptan intentos: si la base de datos falla,
+    // dejarlos pasar permitiría probar contraseñas sin tope.
+    console.error("Error en el limitador de /api/admin/login:", err);
+    res.status(503).json({ ok: false, error: "No pudimos iniciar sesión. Intenta nuevamente en unos minutos." });
+    return;
   }
 
   const { email, password } = req.body || {};
