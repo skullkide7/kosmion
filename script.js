@@ -90,14 +90,28 @@ if (document.fonts) document.fonts.ready.then(markClippedDescriptions);
 
 onCatalogReady(renderHomeCatalogSections);
 
+// Barra superior: pasa a morado al bajar y vuelve a blanco arriba del todo.
+const siteHeader = document.querySelector(".site-header");
+if (siteHeader) {
+  const updateHeader = () => siteHeader.classList.toggle("is-scrolled", window.scrollY > 10);
+  window.addEventListener("scroll", updateHeader, { passive: true });
+  updateHeader();
+}
+
 // Mobile nav toggle
 const menuToggle = document.getElementById("menuToggle");
 const navLinks = document.querySelector(".nav-links");
 
 if (menuToggle && navLinks) {
-  menuToggle.addEventListener("click", () => {
-    const isOpen = navLinks.classList.toggle("is-open");
-    navLinks.style.display = isOpen ? "flex" : "";
+  const setMenu = (isOpen) => {
+    navLinks.classList.toggle("is-open", isOpen);
+    menuToggle.setAttribute("aria-expanded", String(isOpen));
+    menuToggle.setAttribute("aria-label", isOpen ? "Cerrar menú" : "Abrir menú");
+  };
+  setMenu(false);
+  menuToggle.addEventListener("click", () => setMenu(!navLinks.classList.contains("is-open")));
+  navLinks.addEventListener("click", (e) => {
+    if (e.target.closest("a")) setMenu(false);
   });
 }
 
