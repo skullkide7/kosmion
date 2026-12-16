@@ -65,14 +65,28 @@ function renderHomeCatalogSections() {
           <a class="service-card" href="/${slug}">
             <div class="service-icon cat-color-${meta.color}">${badge}</div>
             <h3>${meta.label}</h3>
-            <p>${meta.description}</p>
-            <span class="cta">Ver productos <svg class="icon"><use href="#i-arrow"/></svg></span>
+            <div class="service-desc"><p>${meta.description}</p></div>
+            <span class="cta"><span class="cta-label">Ver productos</span> <svg class="icon"><use href="#i-arrow"/></svg></span>
           </a>
         `;
       })
       .join("");
+    markClippedDescriptions();
   }
 }
+
+// Marca las descripciones que no caben en 4 líneas, para desvanecer el
+// final e invitar a leer el resto en la página de la categoría.
+function markClippedDescriptions() {
+  document.querySelectorAll("#categoryGrid .service-card").forEach((card) => {
+    const desc = card.querySelector(".service-desc p");
+    const clipped = desc.scrollHeight > desc.clientHeight + 2;
+    desc.classList.toggle("is-clipped", clipped);
+    card.querySelector(".cta-label").textContent = clipped ? "Leer más y ver productos" : "Ver productos";
+  });
+}
+window.addEventListener("resize", markClippedDescriptions);
+if (document.fonts) document.fonts.ready.then(markClippedDescriptions);
 
 onCatalogReady(renderHomeCatalogSections);
 
