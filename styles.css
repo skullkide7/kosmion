@@ -251,6 +251,8 @@ header.site-header {
 }
 .logo-chip.logo-chip-icon { height: 64px; padding: 8px 20px; }
 .logo-chip.logo-chip-icon img { height: 46px; }
+/* Logo de letras blancas: conserva su fondo azul */
+.logo-chip.logo-chip-agrosuper { background: #003874; }
 .logo-chip.logo-chip-text {
   color: var(--ink);
   font-weight: 700;
