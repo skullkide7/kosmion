@@ -548,6 +548,27 @@ footer { background: var(--brand-soft); padding-top: 72px; }
 .footer-col a:hover { color: var(--brand); }
 .footer-contact-item { display: flex; align-items: flex-start; gap: 10px; }
 .footer-contact-item .icon { width: 18px; height: 18px; color: var(--brand); margin-top: 2px; flex-shrink: 0; }
+.footer-payments {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 14px 20px;
+  padding-bottom: 28px;
+}
+.footer-payments > span { font-size: 14px; font-weight: 600; color: var(--ink); }
+.footer-payments ul { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 10px; }
+.footer-payments li {
+  background: var(--white);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  height: 44px;
+  min-width: 68px;
+  padding: 7px 12px;
+  display: grid;
+  place-items: center;
+}
+.footer-payments img { height: 28px; width: auto; max-width: 84px; object-fit: contain; display: block; }
+.footer-payments img[src$="visa.svg"] { height: 17px; }
 .footer-bottom {
   border-top: 1px solid var(--border);
   padding: 22px 0 28px;
