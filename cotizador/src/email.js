@@ -17,7 +17,7 @@ async function sendQuoteEmail(quote, pdfPath) {
 
   const itemsLine =
     quote.items.length === 1
-      ? `para <strong>${quote.items[0].description}</strong>`
+      ? `para <strong>${escapeHtml(quote.items[0].description)}</strong>`
       : `para los ${quote.items.length} productos de su carrito de cotización`;
 
   return resend.emails.send({
@@ -25,7 +25,7 @@ async function sendQuoteEmail(quote, pdfPath) {
     to: quote.client.email,
     subject: `Cotización N° ${quote.number} — Kosmion`,
     html: `
-      <p>Estimado(a) ${quote.client.contactName || quote.client.name},</p>
+      <p>Estimado(a) ${escapeHtml(quote.client.contactName || quote.client.name)},</p>
       <p>Adjuntamos la cotización N° ${quote.number} solicitada ${itemsLine}.</p>
       <p>Cualquier consulta, quedamos atentos.</p>
       <p>Saludos,<br/>${quote.company.salesperson.name}<br/>Kosmion</p>

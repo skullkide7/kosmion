@@ -22,9 +22,26 @@ function getClientIp(req) {
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const MAX_QUANTITY = 1000;
 const MAX_STRING = 300;
+const MAX_NAME = 100;
+// Direcciones web en un nombre: los clientes de correo las convierten en
+// enlaces aunque el HTML esté escapado.
+const URL_RE = /:\/\/|\bwww\.|[a-z0-9-]+\.[a-z]{2,}\/|[a-z0-9-]{2,}\.(com|cl|net|org|info|io|co|app|dev|xyz|top|site|online|shop|store|link|click|live|me|ly|ru|cn)\b/i;
 
 function clean(value) {
   return typeof value === "string" ? value.trim().slice(0, MAX_STRING) : "";
+}
+
+// Nombre de empresa o contacto: se imprime en el correo que enviamos a la
+// dirección indicada, así que no puede servir para colar mensajes o enlaces.
+function cleanName(value, label) {
+  const name = clean(value).replace(/\s+/g, " ");
+  if (name.length > MAX_NAME) {
+    throw new InvalidClientError(`${label} no puede superar los ${MAX_NAME} caracteres.`);
+  }
+  if (URL_RE.test(name)) {
+    throw new InvalidClientError(`${label} no puede incluir direcciones web.`);
+  }
+  return name;
 }
 
 function validatePayload(body) {
@@ -62,11 +79,11 @@ function validatePayload(body) {
   }
 
   const cleanClient = {
-    name: clean(client.name) || email,
+    name: cleanName(client.name, "El nombre de la empresa") || email,
     email,
     phone: clean(client.phone),
     rut: clean(client.rut),
-    contactName: clean(client.contactName),
+    contactName: cleanName(client.contactName, "El nombre de contacto"),
   };
 
   return { items: cleanItems, client: cleanClient, licitacion: clean(licitacion) };
