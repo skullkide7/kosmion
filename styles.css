@@ -146,7 +146,26 @@ header.site-header {
 .hero-announcement {
   background: linear-gradient(120deg, var(--brand) 0%, var(--brand-dark) 55%, var(--brand-darker) 100%);
 }
+/* Logo en blanco repetido como tablero de ajedrez. El difuminado viene en
+   el PNG. Cada ciclo avanza media baldosa en ambos ejes (la casilla
+   siguiente), así que el movimiento no tiene saltos. */
+.hero-announcement::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 -75px -240px;
+  background: url("/assets/kosmion-pattern.png") 0 0 / 480px 150px repeat;
+  opacity: 0.12;
+  pointer-events: none;
+  animation: hero-pattern 20s linear infinite;
+}
+@keyframes hero-pattern {
+  to { transform: translate(240px, -75px); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .hero-announcement::before { animation: none; }
+}
 .hero-announcement-inner {
+  position: relative;
   display: grid;
   grid-template-columns: 0.85fr 1.15fr;
   align-items: center;
