@@ -463,7 +463,7 @@ main > section + section { margin-top: 48px; }
 }
 .value-chip .icon { color: var(--brand); width: 20px; height: 20px; flex-shrink: 0; }
 
-/* ---------- International projects ---------- */
+/* ---------- Projects ---------- */
 .projects-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 20px; }
 .project-tile {
   border-radius: var(--radius-lg);
@@ -480,6 +480,10 @@ main > section + section { margin-top: 48px; }
 .project-tile .flag { font-size: 13px; opacity: 0.85; letter-spacing: 0.08em; text-transform: uppercase; font-weight: 700; }
 .project-tile h3 { font-size: 24px; font-weight: 800; font-family: "Integral CF", "Satoshi", sans-serif; }
 .project-tile p { font-size: 14px; color: rgba(255, 255, 255, 0.85); line-height: 1.5; max-width: 420px; }
+.project-top { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: auto; padding-bottom: 28px; }
+.project-logo { background: var(--white); border-radius: 12px; height: 60px; padding: 10px 18px; display: grid; place-items: center; }
+.project-logo img { height: 36px; width: auto; max-width: 150px; object-fit: contain; }
+.project-meta { display: flex; flex-wrap: wrap; gap: 6px 20px; font-size: 13px; font-weight: 600; border-top: 1px solid rgba(255, 255, 255, 0.2); padding-top: 14px; margin-top: 8px; }
 .project-tile.t1 { background: linear-gradient(135deg, var(--brand), var(--brand-dark)); }
 .project-tile.t2 { background: linear-gradient(135deg, #1b1b26, #0b0b14); }
 .project-tile.t3 { background: linear-gradient(135deg, var(--brand-dark), var(--brand-darker)); }
