@@ -44,6 +44,7 @@ function renderProductCard(p) {
       </div>
       <div class="product-price-row">
         <span class="now">${formatPrice(p.price)}</span>
+        ${p.price > 0 ? `<span class="iva-note">+ IVA</span>` : ""}
         ${p.price > 0 && p.originalPrice ? `<span class="was">${CLP.format(p.originalPrice)}</span><span class="off">-${discountPct}%</span>` : ""}
       </div>
     </a>

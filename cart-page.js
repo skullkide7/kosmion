@@ -49,7 +49,7 @@ function renderCartItem(entry) {
         <span data-qty-value>${quantity}</span>
         <button type="button" data-qty-plus aria-label="Sumar"><svg class="icon"><use href="#i-plus"/></svg></button>
       </div>
-      <div class="price">${product.price > 0 ? CLP.format(lineTotal) : "Pendiente de cotización"}</div>
+      <div class="price">${product.price > 0 ? CLP.format(lineTotal) : "Pendiente de cotización"}${product.price > 0 ? '<span class="iva-note" style="display:block;">+ IVA</span>' : ""}</div>
       <button type="button" class="remove-btn" data-remove data-category="${category}" data-slug="${productSlug}" aria-label="Quitar">
         <svg class="icon"><use href="#i-trash"/></svg>
       </button>

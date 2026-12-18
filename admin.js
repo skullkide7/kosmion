@@ -519,7 +519,7 @@ function openProductForm(product) {
 
       <div class="row2">
         <div>
-          <label>Precio original (CLP) — deja 0 para "pendiente de cotización"</label>
+          <label>Precio original (CLP, neto — sin IVA) — deja 0 para "pendiente de cotización"</label>
           <input type="number" id="pfOriginalPrice" min="0" value="${product ? product.original_price : ""}" required />
         </div>
         <div>

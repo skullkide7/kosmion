@@ -61,7 +61,7 @@ function renderCategoryPage() {
             <h4>${p.title}</h4>
             <div class="product-price-row">
               <span class="now">${formatPrice(p.price)}</span>
-              ${p.price > 0 ? `<span class="was">${CLP.format(oldPrice)}</span><span class="off">-${discountLabel(p)}</span>` : ""}
+              ${p.price > 0 ? `<span class="iva-note">+ IVA</span><span class="was">${CLP.format(oldPrice)}</span><span class="off">-${discountLabel(p)}</span>` : ""}
             </div>
           </a>
           ${
@@ -165,7 +165,8 @@ function renderProductPage() {
             <span class="now">${formatPrice(product.price)}</span>
             ${
               product.price > 0
-                ? `<div class="was-row">
+                ? `<span class="iva-note">Precio neto + IVA (19%)</span>
+                <div class="was-row">
                   <span class="was">${CLP.format(oldPrice)}</span>
                   <span class="off">-${discountLabel(product)}</span>
                 </div>`
