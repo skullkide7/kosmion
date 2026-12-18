@@ -411,6 +411,7 @@ function renderProductTableHead() {
     { key: "categoria", label: "Categoría" },
     { key: "precio", label: "Precio" },
     { key: "entrega", label: "Entrega" },
+    { key: null, label: "Estado" },
     { key: null, label: "Acciones" },
   ];
   thead.innerHTML = `<tr>${cols
@@ -446,6 +447,11 @@ function renderProducts() {
               : `<span style="color:var(--body-soft);">Pendiente de cotización</span>`
           }</td>
           <td>${p.delivery_time}</td>
+          <td>
+            <button type="button" class="status-pill ${p.is_active ? "status-online" : "status-offline"}" data-toggle-active="${p.id}" title="Click para cambiar">
+              ${p.is_active ? "● En línea" : "● Offline"}
+            </button>
+          </td>
           <td class="admin-row-actions">
             <button type="button" class="icon-btn primary" data-edit-product="${p.id}" aria-label="Editar"><svg class="icon"><use href="#i-edit"/></svg></button>
             <button type="button" class="icon-btn danger" data-delete-product="${p.id}" aria-label="Eliminar"><svg class="icon"><use href="#i-trash"/></svg></button>
@@ -459,6 +465,22 @@ function renderProducts() {
     btn.addEventListener("click", () => {
       const product = CATALOG.products.find((p) => p.id === Number(btn.dataset.editProduct));
       openProductForm(product);
+    });
+  });
+  tbody.querySelectorAll("[data-toggle-active]").forEach((btn) => {
+    btn.addEventListener("click", async () => {
+      const product = CATALOG.products.find((p) => p.id === Number(btn.dataset.toggleActive));
+      btn.disabled = true;
+      const data = await api(`/api/admin/products?id=${product.id}`, {
+        method: "PUT",
+        body: JSON.stringify({ isActive: !product.is_active }),
+      });
+      if (data.ok) {
+        await loadCatalog();
+        render();
+      } else {
+        btn.disabled = false;
+      }
     });
   });
   tbody.querySelectorAll("[data-delete-product]").forEach((btn) => {

@@ -64,9 +64,13 @@ function renderCategoryPage() {
               ${p.price > 0 ? `<span class="was">${CLP.format(oldPrice)}</span><span class="off">-${discountLabel(p)}</span>` : ""}
             </div>
           </a>
-          <button type="button" class="quick-add-btn" data-category="${slug}" data-slug="${productSlug(p)}" aria-label="Añadir a mi cotización">
+          ${
+            p.isActive === false
+              ? `<span class="quick-add-offline" title="No disponible para cotización">OFFLINE</span>`
+              : `<button type="button" class="quick-add-btn" data-category="${slug}" data-slug="${productSlug(p)}" aria-label="Añadir a mi cotización">
             <svg class="icon"><use href="#i-cart"/></svg>
-          </button>
+          </button>`
+          }
         </div>
       `;
     })
@@ -152,6 +156,9 @@ function renderProductPage() {
             </span>
           </div>
           <span class="product-concept-tag">${meta.label}</span>
+          <span class="product-status-badge ${product.isActive === false ? "status-offline" : "status-online"}">
+            ${product.isActive === false ? "● Offline" : "● En línea"}
+          </span>
           <p style="color:var(--body);margin:14px 0 0;line-height:1.6;font-size:15px;">${product.description}</p>
 
           <div class="price-block">
@@ -178,7 +185,10 @@ function renderProductPage() {
           </div>
 
           <div class="action-stack">
-            <button type="button" class="btn btn-primary btn-block" id="addToCartBtn">Añadir este producto a mi lista de cotizaciones</button>
+            ${
+              product.isActive === false
+                ? `<p class="offline-notice">Este producto no está disponible para cotización en este momento.</p>`
+                : `<button type="button" class="btn btn-primary btn-block" id="addToCartBtn">Añadir este producto a mi lista de cotizaciones</button>
             <div class="quote-form" id="quoteForm">
               <p class="quote-form-title">Cotizar ahora</p>
               <input type="text" id="qfCompany" placeholder="Nombre de la empresa" autocomplete="organization" />
@@ -188,7 +198,8 @@ function renderProductPage() {
               <input type="text" id="qfRut" placeholder="Rut de la empresa" />
               <button type="button" class="btn btn-glass-green btn-block" id="qfSubmit">Recibir una cotización solo por este producto</button>
               <p class="quote-form-msg" id="qfMsg"></p>
-            </div>
+            </div>`
+            }
             <!-- Botón "Comprar" oculto hasta tener una cuenta para recibir pagos configurada.
                  <button type="button" class="btn btn-block btn-disabled" disabled title="Próximamente">Comprar</button> -->
           </div>
@@ -226,7 +237,9 @@ function renderProductPage() {
     });
   });
 
-  // Formulario "Cotizar ahora" (de este único producto) — siempre visible.
+  // Formulario "Cotizar ahora" y botón de carrito: no existen en el DOM
+  // si el producto está offline (ver action-stack más arriba).
+  if (product.isActive !== false) {
   document.getElementById("qfSubmit").addEventListener("click", async () => {
     const msg = document.getElementById("qfMsg");
     const email = document.getElementById("qfEmail").value.trim();
@@ -280,6 +293,7 @@ function renderProductPage() {
     addToCart(slug, prodSlug, qty);
     showToast(`Agregado a tu cotización (${qty} × ${product.title})`);
   });
+  } // product.isActive !== false
 
   // Botón "Comprar" — deshabilitado por ahora, a propósito.
 }

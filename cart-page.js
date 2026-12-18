@@ -14,13 +14,13 @@ function resolveCartEntries() {
 function renderCartItem(entry) {
   const { category, productSlug, quantity, product } = entry;
 
-  if (!product) {
+  if (!product || product.isActive === false) {
     return `
       <div class="cart-item unavailable">
         <div class="photo" style="background:var(--border)"><svg class="icon"><use href="#i-shield"/></svg></div>
         <div>
-          <h4>Este producto ya no está disponible</h4>
-          <div class="meta">Puede haber sido eliminado o renombrado en el catálogo.</div>
+          <h4>${product ? "Este producto no está disponible para cotización" : "Este producto ya no está disponible"}</h4>
+          <div class="meta">${product ? "Está marcado como offline en el catálogo." : "Puede haber sido eliminado o renombrado en el catálogo."}</div>
         </div>
         <div></div>
         <div></div>
@@ -74,7 +74,7 @@ function renderCartPage() {
     return;
   }
 
-  const validEntries = entries.filter((e) => e.product);
+  const validEntries = entries.filter((e) => e.product && e.product.isActive !== false);
   const subtotal = validEntries.reduce((sum, e) => sum + e.product.price * e.quantity, 0);
   const iva = Math.round(subtotal * 0.19);
   const total = subtotal + iva;
@@ -148,7 +148,7 @@ function wireCartEvents(entries) {
     }
 
     const validItems = entries
-      .filter((e) => e.product)
+      .filter((e) => e.product && e.product.isActive !== false)
       .map((e) => ({ category: e.category, productSlug: e.productSlug, quantity: e.quantity }));
 
     if (validItems.length === 0) {

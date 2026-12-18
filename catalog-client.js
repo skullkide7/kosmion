@@ -81,6 +81,7 @@ function normalizeProduct(row) {
     deliveryTime: row.delivery_time,
     imageUrl: row.image_url || null,
     code: row.code,
+    isActive: row.is_active !== false,
   };
 }
 

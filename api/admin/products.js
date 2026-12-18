@@ -53,6 +53,7 @@ module.exports = async (req, res) => {
       if (body.deliveryTime != null) fields.deliveryTime = String(body.deliveryTime).trim();
       if (body.imageUrl != null) fields.imageUrl = body.imageUrl || null;
       if (body.categorySlug != null) fields.categorySlug = body.categorySlug;
+      if (body.isActive != null) fields.isActive = Boolean(body.isActive);
       if (body.originalPrice != null) {
         const v = Number(body.originalPrice);
         if (!Number.isFinite(v) || v < 0) throw new Error("El precio original debe ser un número mayor o igual a 0 (0 = pendiente de cotización).");

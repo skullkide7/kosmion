@@ -53,6 +53,14 @@
   display: grid; place-items: center; cursor: pointer;
 }
 .icon-btn .icon { width: 15px; height: 15px; }
+
+.status-pill {
+  border: none; border-radius: var(--radius-pill); padding: 5px 12px;
+  font-size: 12px; font-weight: 700; cursor: pointer; white-space: nowrap;
+}
+.status-pill.status-online { background: rgba(22, 163, 74, 0.12); color: #16a34a; }
+.status-pill.status-offline { background: rgba(214, 31, 31, 0.12); color: #d61f1f; }
+.status-pill:disabled { opacity: 0.6; cursor: wait; }
 .icon-btn.danger:hover { background: #d61f1f; color: #fff; border-color: #d61f1f; }
 .icon-btn.primary:hover { background: var(--brand); color: #fff; border-color: var(--brand); }
 

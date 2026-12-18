@@ -36,6 +36,9 @@ async function buildQuote({ items, client, licitacion = "", overrides = {} }) {
           `Puede haber sido eliminado o movido en el catálogo.`
       );
     }
+    if (product.is_active === false) {
+      throw new ProductNotFoundError(`El producto "${product.title}" no está disponible para cotización en este momento.`);
+    }
     if (!Number.isFinite(quantity) || quantity <= 0) {
       throw new InvalidClientError(`La cantidad cotizada para "${product.title}" debe ser un número mayor a 0.`);
     }
