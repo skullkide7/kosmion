@@ -119,6 +119,8 @@
   letter-spacing: 0.03em; color: var(--body-soft); border-bottom: 2px solid var(--border);
 }
 .admin-product-table td { text-align: left; padding: 10px 8px; border-bottom: 1px solid var(--border); font-size: 14px; vertical-align: middle; }
+.admin-product-link { color: var(--ink); text-decoration: none; }
+.admin-product-link:hover { color: var(--brand); text-decoration: underline; }
 .admin-product-table th.sortable-th { cursor: pointer; user-select: none; white-space: nowrap; }
 .admin-product-table th.sortable-th:hover { color: var(--brand); }
 .admin-product-table th.sortable-th.active { color: var(--brand); }

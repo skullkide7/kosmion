@@ -75,6 +75,11 @@ function categoryOptions(selected) {
 }
 
 function render() {
+  // render() siempre reconstruye el input de búsqueda vacío: si no se
+  // reseteara acá también, la tabla seguiría filtrada por un término
+  // que ya no se ve en pantalla (p. ej. justo después de editar un
+  // producto, que vuelve a llamar a render()).
+  productSearchQuery = "";
   root.innerHTML = `
     <section class="admin-section">
       <h2>Categorías</h2>
@@ -104,7 +109,7 @@ function render() {
       <div class="admin-product-toolbar">
         <button type="button" class="btn btn-primary" id="newProductBtn">+ Nuevo producto</button>
         <div class="admin-search-wrap">
-          <input type="text" id="productSearch" placeholder="Buscar producto por nombre o código..." autocomplete="off" />
+          <input type="text" id="productSearch" placeholder="Buscar producto por nombre o SKU..." autocomplete="off" />
           <div id="productSearchSuggestions" class="search-suggestions" hidden></div>
         </div>
       </div>
@@ -351,9 +356,11 @@ async function handleCategorySubmit(e) {
 }
 
 let productSort = { column: null, direction: "asc" };
+let productSearchQuery = "";
 
 const PRODUCT_SORT_COLUMNS = {
   title: { label: "Producto", type: "text", get: (p) => p.title || "" },
+  sku: { label: "SKU", type: "text", get: (p) => p.code || "" },
   categoria: {
     label: "Categoría",
     type: "text",
@@ -378,7 +385,12 @@ function defaultProductCompare(a, b) {
 
 function sortedProducts() {
   const { column, direction } = productSort;
-  const list = [...CATALOG.products];
+  let list = [...CATALOG.products];
+  if (productSearchQuery) {
+    list = list.filter(
+      (p) => normalizeSearch(p.title).includes(productSearchQuery) || normalizeSearch(p.code).includes(productSearchQuery)
+    );
+  }
   if (!column) {
     list.sort(defaultProductCompare);
     return list;
@@ -408,6 +420,7 @@ function renderProductTableHead() {
   const cols = [
     { key: null, label: "Foto" },
     { key: "title", label: "Producto" },
+    { key: "sku", label: "SKU" },
     { key: "categoria", label: "Categoría" },
     { key: "precio", label: "Precio" },
     { key: "entrega", label: "Entrega" },
@@ -439,7 +452,8 @@ function renderProducts() {
       return `
         <tr data-product-id="${p.id}">
           <td>${thumb}</td>
-          <td><strong>${p.title}</strong><br/><span style="color:var(--body);font-size:12.5px;">${p.code}</span></td>
+          <td><a href="/${p.category_slug}/${p.slug}" target="_blank" rel="noopener" class="admin-product-link"><strong>${p.title}</strong></a></td>
+          <td style="color:var(--body);font-size:12.5px;">${p.code}</td>
           <td>${cat ? cat.label : p.category_slug}</td>
           <td>${
             Number(p.price) > 0
@@ -531,6 +545,9 @@ function openProductForm(product) {
       <label>Plazo de entrega</label>
       <input type="text" id="pfDelivery" placeholder="Ej: 30 días hábiles, Entrega inmediata" value="${product ? product.delivery_time : ""}" required />
 
+      <label>Stock (opcional) — vacío = no se muestra stock en la ficha</label>
+      <input type="number" id="pfStock" min="0" step="1" placeholder="Ej: 12" value="${product && product.stock != null ? product.stock : ""}" />
+
       <div class="btn-row" style="display:flex; gap:10px;">
         <button type="submit" class="btn btn-primary">${product ? "Guardar cambios" : "Crear producto"}</button>
         <button type="button" class="btn btn-outline" id="cancelProductForm">Cancelar</button>
@@ -596,6 +613,7 @@ async function handleProductSubmit(e) {
     discountPercent: document.getElementById("pfDiscount").value,
     deliveryTime: document.getElementById("pfDelivery").value.trim(),
     imageUrl: pendingImageUrl,
+    stock: document.getElementById("pfStock").value,
   };
 
   const data = editingProductId
@@ -632,6 +650,9 @@ function hideProductSearchSuggestions() {
 
 function handleProductSearchInput(e) {
   const query = e.target.value.trim();
+  productSearchQuery = normalizeSearch(query);
+  renderProducts();
+
   const box = document.getElementById("productSearchSuggestions");
 
   if (query.length < 2) {
@@ -666,9 +687,12 @@ function handleProductSearchInput(e) {
 
   box.querySelectorAll("[data-product-id]").forEach((btn) => {
     btn.addEventListener("click", () => {
-      goToProductRow(Number(btn.dataset.productId));
+      const id = Number(btn.dataset.productId);
       document.getElementById("productSearch").value = "";
+      productSearchQuery = "";
+      renderProducts();
       hideProductSearchSuggestions();
+      goToProductRow(id);
     });
   });
 }

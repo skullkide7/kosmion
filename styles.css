@@ -689,6 +689,7 @@ footer { background: var(--brand-soft); padding-top: 72px; }
 .price-block .was-row { display: flex; align-items: center; gap: 10px; margin-top: 6px; }
 .price-block .was { font-size: 15px; color: var(--body-soft); text-decoration: line-through; }
 .price-block .off { font-size: 12px; font-weight: 700; color: #d61f1f; background: rgba(214, 31, 31, 0.1); padding: 3px 10px; border-radius: var(--radius-pill); }
+.stock-note { margin: 0 0 20px; font-size: 13.5px; font-weight: 600; color: #16a34a; }
 
 .buy-row { display: flex; align-items: center; gap: 16px; margin-bottom: 28px; flex-wrap: wrap; }
 .qty-stepper { display: flex; align-items: center; border: 1px solid var(--border); border-radius: var(--radius-pill); overflow: hidden; }

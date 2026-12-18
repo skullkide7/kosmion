@@ -173,6 +173,7 @@ function renderProductPage() {
                 : ""
             }
           </div>
+          ${product.stock > 0 ? `<p class="stock-note">Stock disponible: ${product.stock} unidad${product.stock === 1 ? "" : "es"}</p>` : ""}
 
           <div class="buy-row">
             <div class="qty-stepper">
