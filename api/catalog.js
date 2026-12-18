@@ -10,7 +10,7 @@ module.exports = async (req, res) => {
   }
   try {
     const [categories, products] = await Promise.all([getCategories(), getProducts()]);
-    res.setHeader("Cache-Control", "public, max-age=0, s-maxage=30, stale-while-revalidate=120");
+    res.setHeader("Cache-Control", "no-store");
     res.status(200).json({ ok: true, categories, products });
   } catch (err) {
     console.error("Error en /api/catalog:", err);
