@@ -20,6 +20,7 @@ const CLP = new Intl.NumberFormat("es-CL", { style: "currency", currency: "CLP",
 let CATALOG = { categories: [], products: [] };
 let editingProductId = null;
 let pendingImageUrl = null;
+let pendingDatasheets = []; // [{ name, url }], cantidad libre
 let editingCategorySlug = null;
 let pendingCategoryImageUrl = null;
 
@@ -513,6 +514,7 @@ function renderProducts() {
 function openProductForm(product) {
   editingProductId = product ? product.id : null;
   pendingImageUrl = product ? product.image_url : null;
+  pendingDatasheets = product && Array.isArray(product.datasheets) ? [...product.datasheets] : [];
   const wrap = document.getElementById("productFormWrap");
 
   wrap.innerHTML = `
@@ -548,6 +550,11 @@ function openProductForm(product) {
       <label>Stock (opcional) — vacío = no se muestra stock en la ficha</label>
       <input type="number" id="pfStock" min="0" step="1" placeholder="Ej: 12" value="${product && product.stock != null ? product.stock : ""}" />
 
+      <label>Fichas técnicas (PDF, opcional — puedes adjuntar varias)</label>
+      <div id="pfDatasheetsList"></div>
+      <input type="file" id="pfDatasheets" accept="application/pdf" multiple />
+      <p class="quote-form-msg" id="pfDatasheetsMsg"></p>
+
       <div class="btn-row" style="display:flex; gap:10px;">
         <button type="submit" class="btn btn-primary">${product ? "Guardar cambios" : "Crear producto"}</button>
         <button type="button" class="btn btn-outline" id="cancelProductForm">Cancelar</button>
@@ -557,12 +564,94 @@ function openProductForm(product) {
   `;
 
   document.getElementById("pfPhoto").addEventListener("change", handlePhotoChange);
+  document.getElementById("pfDatasheets").addEventListener("change", handleDatasheetsChange);
+  renderDatasheetsList();
   document.getElementById("cancelProductForm").addEventListener("click", () => {
     wrap.innerHTML = "";
     editingProductId = null;
     pendingImageUrl = null;
+    pendingDatasheets = [];
   });
   document.getElementById("productForm").addEventListener("submit", handleProductSubmit);
+}
+
+function renderDatasheetsList() {
+  const list = document.getElementById("pfDatasheetsList");
+  if (!list) return;
+  list.innerHTML = pendingDatasheets.length
+    ? pendingDatasheets
+        .map(
+          (d, i) => `
+            <div class="datasheet-row">
+              <a href="${d.url}" target="_blank" rel="noopener">${d.name}</a>
+              <button type="button" class="icon-btn danger" data-remove-datasheet="${i}" aria-label="Quitar ficha técnica"><svg class="icon"><use href="#i-trash"/></svg></button>
+            </div>
+          `
+        )
+        .join("")
+    : `<p style="color:var(--body-soft);font-size:13px;margin:0 0 8px;">Sin fichas técnicas adjuntas.</p>`;
+
+  list.querySelectorAll("[data-remove-datasheet]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      pendingDatasheets.splice(Number(btn.dataset.removeDatasheet), 1);
+      renderDatasheetsList();
+    });
+  });
+}
+
+function fileToBase64(file) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(reader.result.split(",")[1]);
+    reader.onerror = reject;
+    reader.readAsDataURL(file);
+  });
+}
+
+async function handleDatasheetsChange(e) {
+  const files = Array.from(e.target.files || []);
+  e.target.value = ""; // permite volver a elegir el mismo archivo después
+  if (files.length === 0) return;
+
+  const msg = document.getElementById("pfDatasheetsMsg");
+  let hadError = false;
+
+  for (const file of files) {
+    if (file.type !== "application/pdf") {
+      msg.textContent = `"${file.name}" no es un PDF, se omitió.`;
+      msg.className = "quote-form-msg error";
+      hadError = true;
+      continue;
+    }
+    if (file.size > 4 * 1024 * 1024) {
+      msg.textContent = `"${file.name}" pesa más de 4 MB, se omitió.`;
+      msg.className = "quote-form-msg error";
+      hadError = true;
+      continue;
+    }
+
+    msg.textContent = `Subiendo "${file.name}"...`;
+    msg.className = "quote-form-msg";
+
+    const dataBase64 = await fileToBase64(file);
+    const data = await api("/api/admin/upload", {
+      method: "POST",
+      body: JSON.stringify({ filename: file.name, contentType: file.type, dataBase64, folder: "fichas" }),
+    });
+    if (data.ok) {
+      pendingDatasheets.push({ name: file.name, url: data.url });
+      renderDatasheetsList();
+    } else {
+      msg.textContent = `No se pudo subir "${file.name}": ${data.error}`;
+      msg.className = "quote-form-msg error";
+      hadError = true;
+    }
+  }
+
+  if (!hadError) {
+    msg.textContent = "Fichas técnicas subidas.";
+    msg.className = "quote-form-msg success";
+  }
 }
 
 async function handlePhotoChange(e) {
@@ -614,6 +703,7 @@ async function handleProductSubmit(e) {
     deliveryTime: document.getElementById("pfDelivery").value.trim(),
     imageUrl: pendingImageUrl,
     stock: document.getElementById("pfStock").value,
+    datasheets: pendingDatasheets,
   };
 
   const data = editingProductId
@@ -624,6 +714,7 @@ async function handleProductSubmit(e) {
     document.getElementById("productFormWrap").innerHTML = "";
     editingProductId = null;
     pendingImageUrl = null;
+    pendingDatasheets = [];
     await loadCatalog();
     render();
   } else {

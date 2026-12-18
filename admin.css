@@ -88,6 +88,16 @@
 .admin-form .row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
 .admin-form .thumb-preview { width: 90px; height: 90px; border-radius: var(--radius-md); object-fit: cover; background: #fff; border: 1px solid var(--border); }
 
+.datasheet-row {
+  display: flex; align-items: center; justify-content: space-between; gap: 10px;
+  padding: 8px 10px; margin-bottom: 6px;
+  border: 1px solid var(--border); border-radius: var(--radius-md); background: #fff;
+}
+.datasheet-row a { font-size: 13.5px; color: var(--ink); text-decoration: none; overflow-wrap: anywhere; }
+.datasheet-row a:hover { color: var(--brand); text-decoration: underline; }
+.datasheet-row .icon-btn { width: 26px; height: 26px; flex-shrink: 0; }
+.datasheet-row .icon-btn .icon { width: 13px; height: 13px; }
+
 .admin-product-toolbar { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; margin-bottom: 20px; }
 .admin-product-toolbar .btn { flex-shrink: 0; }
 .admin-search-wrap { position: relative; flex: 1 1 240px; max-width: 420px; }

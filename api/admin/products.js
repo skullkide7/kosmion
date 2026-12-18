@@ -12,6 +12,19 @@ function parseStock(value) {
   return n;
 }
 
+// Fichas técnicas: lista libre de { name, url } (los PDFs ya se
+// subieron antes a Blob vía /api/admin/upload; acá solo se valida la
+// forma). Sin límite de cantidad, a propósito.
+function parseDatasheets(value) {
+  if (value == null) return [];
+  if (!Array.isArray(value)) {
+    throw new Error("Las fichas técnicas deben ser una lista.");
+  }
+  return value
+    .filter((d) => d && typeof d.url === "string" && d.url)
+    .map((d) => ({ name: String(d.name || "Ficha técnica").trim().slice(0, 200), url: d.url }));
+}
+
 function parsePayload(body) {
   const originalPrice = Number(body.originalPrice);
   const discountPercent = body.discountPercent === "" || body.discountPercent == null ? 0 : Number(body.discountPercent);
@@ -30,6 +43,7 @@ function parsePayload(body) {
     deliveryTime: (body.deliveryTime || "Consultar").trim(),
     imageUrl: body.imageUrl || null,
     stock: parseStock(body.stock),
+    datasheets: parseDatasheets(body.datasheets),
   };
 }
 
@@ -67,6 +81,7 @@ module.exports = async (req, res) => {
       if (body.categorySlug != null) fields.categorySlug = body.categorySlug;
       if (body.isActive != null) fields.isActive = Boolean(body.isActive);
       if (body.stock !== undefined) fields.stock = parseStock(body.stock);
+      if (body.datasheets !== undefined) fields.datasheets = parseDatasheets(body.datasheets);
       if (body.originalPrice != null) {
         const v = Number(body.originalPrice);
         if (!Number.isFinite(v) || v < 0) throw new Error("El precio original debe ser un número mayor o igual a 0 (0 = pendiente de cotización).");

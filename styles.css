@@ -713,6 +713,17 @@ footer { background: var(--brand-soft); padding-top: 72px; }
 .delivery-box .item .icon { color: var(--brand); width: 20px; height: 20px; flex-shrink: 0; margin-top: 1px; }
 .delivery-box .item span { color: var(--body); }
 
+.datasheets-box { border: 1px solid var(--border); border-radius: var(--radius-md); padding: 18px 22px; margin-bottom: 20px; }
+.datasheets-box h4 { font-size: 14px; font-weight: 700; margin: 0 0 10px; }
+.datasheet-download {
+  display: flex; align-items: center; gap: 10px;
+  font-size: 14px; color: var(--ink); text-decoration: none;
+  padding: 8px 0;
+}
+.datasheet-download:not(:last-child) { border-bottom: 1px solid var(--border); }
+.datasheet-download .icon { color: var(--brand); width: 18px; height: 18px; flex-shrink: 0; }
+.datasheet-download:hover { color: var(--brand); }
+
 .toast {
   position: fixed; bottom: 28px; left: 50%; transform: translateX(-50%) translateY(20px);
   background: var(--ink); color: #fff; padding: 14px 24px; border-radius: var(--radius-pill);

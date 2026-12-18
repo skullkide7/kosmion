@@ -83,6 +83,7 @@ function normalizeProduct(row) {
     code: row.code,
     isActive: row.is_active !== false,
     stock: row.stock != null ? Number(row.stock) : null,
+    datasheets: Array.isArray(row.datasheets) ? row.datasheets : [],
   };
 }
 

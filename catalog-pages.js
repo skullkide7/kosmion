@@ -212,6 +212,22 @@ function renderProductPage() {
 
           <div class="product-code">Código del producto: ${code}</div>
 
+          ${
+            product.datasheets && product.datasheets.length > 0
+              ? `<div class="datasheets-box">
+                  <h4>Fichas técnicas</h4>
+                  ${product.datasheets
+                    .map(
+                      (d) =>
+                        `<a class="datasheet-download" href="${d.url}" target="_blank" rel="noopener">
+                          <svg class="icon"><use href="#i-file"/></svg>${d.name}
+                        </a>`
+                    )
+                    .join("")}
+                </div>`
+              : ""
+          }
+
           <div class="delivery-box">
             <div class="item"><svg class="icon"><use href="#i-truck"/></svg><span><strong>Tiempo de entrega: ${product.deliveryTime}.</strong> Despacho a todo Chile mediante transporte asociado.</span></div>
             <div class="item"><svg class="icon"><use href="#i-pin"/></svg><span>Retiro bajo coordinación en Antofagasta, Chile.</span></div>
