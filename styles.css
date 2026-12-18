@@ -359,10 +359,10 @@ header.site-header {
 }
 .quick-add-offline {
   position: absolute;
-  top: 10px;
-  right: 10px;
-  width: 34px;
-  height: 34px;
+  top: 8px;
+  right: 8px;
+  width: 54px;
+  height: 54px;
   border-radius: 50%;
   display: grid;
   place-items: center;
@@ -372,6 +372,7 @@ header.site-header {
   font-weight: 800;
   text-align: center;
   line-height: 1.1;
+  white-space: nowrap;
   box-shadow: 0 6px 16px rgba(11, 11, 20, 0.18);
 }
 .product-card h4 { font-size: 15.5px; font-weight: 700; line-height: 1.3; }
