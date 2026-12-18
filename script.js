@@ -3,6 +3,12 @@
 // catálogo termina de cargar.
 const CLP = new Intl.NumberFormat("es-CL", { style: "currency", currency: "CLP", maximumFractionDigits: 0 });
 
+// Un precio en 0 no es "gratis": es un producto a medida sin precio de
+// lista, que se cotiza caso a caso (nunca se muestra como $0).
+function formatPrice(price) {
+  return price > 0 ? CLP.format(price) : "Pendiente de cotización";
+}
+
 function renderStars(rating) {
   let html = "";
   for (let i = 1; i <= 5; i++) {
@@ -37,8 +43,8 @@ function renderProductCard(p) {
         <span class="count">${p.rating.toFixed(1)} (${p.reviews})</span>
       </div>
       <div class="product-price-row">
-        <span class="now">${CLP.format(p.price)}</span>
-        ${p.originalPrice ? `<span class="was">${CLP.format(p.originalPrice)}</span><span class="off">-${discountPct}%</span>` : ""}
+        <span class="now">${formatPrice(p.price)}</span>
+        ${p.price > 0 && p.originalPrice ? `<span class="was">${CLP.format(p.originalPrice)}</span><span class="off">-${discountPct}%</span>` : ""}
       </div>
     </a>
   `;

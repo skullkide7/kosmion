@@ -4,8 +4,8 @@ const { createProduct, updateProduct, deleteProduct } = require("../../lib/catal
 function parsePayload(body) {
   const originalPrice = Number(body.originalPrice);
   const discountPercent = body.discountPercent === "" || body.discountPercent == null ? 0 : Number(body.discountPercent);
-  if (!Number.isFinite(originalPrice) || originalPrice <= 0) {
-    throw new Error("El precio original debe ser un número mayor a 0.");
+  if (!Number.isFinite(originalPrice) || originalPrice < 0) {
+    throw new Error("El precio original debe ser un número mayor o igual a 0 (0 = pendiente de cotización).");
   }
   if (!Number.isFinite(discountPercent) || discountPercent < 0 || discountPercent > 95) {
     throw new Error("El descuento debe ser un porcentaje entre 0 y 95.");
@@ -55,7 +55,7 @@ module.exports = async (req, res) => {
       if (body.categorySlug != null) fields.categorySlug = body.categorySlug;
       if (body.originalPrice != null) {
         const v = Number(body.originalPrice);
-        if (!Number.isFinite(v) || v <= 0) throw new Error("El precio original debe ser un número mayor a 0.");
+        if (!Number.isFinite(v) || v < 0) throw new Error("El precio original debe ser un número mayor o igual a 0 (0 = pendiente de cotización).");
         fields.originalPrice = v;
       }
       if (body.discountPercent != null) {

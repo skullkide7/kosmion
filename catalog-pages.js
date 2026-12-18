@@ -60,9 +60,8 @@ function renderCategoryPage() {
             </div>
             <h4>${p.title}</h4>
             <div class="product-price-row">
-              <span class="now">${CLP.format(p.price)}</span>
-              <span class="was">${CLP.format(oldPrice)}</span>
-              <span class="off">-${discountLabel(p)}</span>
+              <span class="now">${formatPrice(p.price)}</span>
+              ${p.price > 0 ? `<span class="was">${CLP.format(oldPrice)}</span><span class="off">-${discountLabel(p)}</span>` : ""}
             </div>
           </a>
           <button type="button" class="quick-add-btn" data-category="${slug}" data-slug="${productSlug(p)}" aria-label="Añadir a mi cotización">
@@ -156,11 +155,15 @@ function renderProductPage() {
           <p style="color:var(--body);margin:14px 0 0;line-height:1.6;font-size:15px;">${product.description}</p>
 
           <div class="price-block">
-            <span class="now">${CLP.format(product.price)}</span>
-            <div class="was-row">
-              <span class="was">${CLP.format(oldPrice)}</span>
-              <span class="off">-${discountLabel(product)}</span>
-            </div>
+            <span class="now">${formatPrice(product.price)}</span>
+            ${
+              product.price > 0
+                ? `<div class="was-row">
+                  <span class="was">${CLP.format(oldPrice)}</span>
+                  <span class="off">-${discountLabel(product)}</span>
+                </div>`
+                : ""
+            }
           </div>
 
           <div class="buy-row">

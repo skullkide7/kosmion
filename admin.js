@@ -440,7 +440,11 @@ function renderProducts() {
           <td>${thumb}</td>
           <td><strong>${p.title}</strong><br/><span style="color:var(--body);font-size:12.5px;">${p.code}</span></td>
           <td>${cat ? cat.label : p.category_slug}</td>
-          <td>${CLP.format(p.price)}${Number(p.discount_percent) > 0 ? ` <span style="color:var(--body-soft);text-decoration:line-through;font-size:12px;">${CLP.format(p.original_price)}</span>` : ""}</td>
+          <td>${
+            Number(p.price) > 0
+              ? CLP.format(p.price) + (Number(p.discount_percent) > 0 ? ` <span style="color:var(--body-soft);text-decoration:line-through;font-size:12px;">${CLP.format(p.original_price)}</span>` : "")
+              : `<span style="color:var(--body-soft);">Pendiente de cotización</span>`
+          }</td>
           <td>${p.delivery_time}</td>
           <td class="admin-row-actions">
             <button type="button" class="icon-btn primary" data-edit-product="${p.id}" aria-label="Editar"><svg class="icon"><use href="#i-edit"/></svg></button>
@@ -493,8 +497,8 @@ function openProductForm(product) {
 
       <div class="row2">
         <div>
-          <label>Precio original (CLP)</label>
-          <input type="number" id="pfOriginalPrice" min="1" value="${product ? product.original_price : ""}" required />
+          <label>Precio original (CLP) — deja 0 para "pendiente de cotización"</label>
+          <input type="number" id="pfOriginalPrice" min="0" value="${product ? product.original_price : ""}" required />
         </div>
         <div>
           <label>Descuento (%)</label>
@@ -631,7 +635,7 @@ function handleProductSearchInput(e) {
       return `
         <button type="button" class="search-suggestion-item" data-product-id="${p.id}">
           <strong>${p.title}</strong>
-          <span>${cat ? cat.label : p.category_slug} · ${CLP.format(p.price)}</span>
+          <span>${cat ? cat.label : p.category_slug} · ${Number(p.price) > 0 ? CLP.format(p.price) : "Pendiente de cotización"}</span>
         </button>
       `;
     })

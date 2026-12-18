@@ -7,6 +7,9 @@ const QRCode = require("qrcode");
 
 const CLP_FMT = new Intl.NumberFormat("es-CL", { maximumFractionDigits: 0 });
 const clp = (n) => "$ " + CLP_FMT.format(Math.round(n));
+// Precio 0 no es "gratis": es un producto a medida sin precio de lista,
+// que se cotiza caso a caso — nunca debe aparecer como $ 0 en el PDF.
+const priceOrPending = (n) => (n > 0 ? clp(n) : "Pendiente de cotización");
 const DATE_FMT = new Intl.DateTimeFormat("es-CL", { day: "2-digit", month: "2-digit", year: "numeric" });
 
 const INK = "#0b0b14";
@@ -133,9 +136,9 @@ async function renderQuotePdf(quote, outputPath) {
       item.code,
       item.quantity,
       item.description,
-      clp(item.unitPrice),
+      priceOrPending(item.unitPrice),
       item.discount ? clp(item.discount) : "$ -",
-      clp(item.totalNeto),
+      priceOrPending(item.totalNeto),
     ]);
   });
 
