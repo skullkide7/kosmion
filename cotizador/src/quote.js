@@ -13,7 +13,7 @@ class InvalidClientError extends Error {}
 
 const MAX_ITEMS = 50; // resguardo básico contra payloads abusivos
 
-// items: [{ category, productSlug, quantity, discount }]
+// items: [{ category, productSlug, quantity, discount, variantName }]
 async function buildQuote({ items, client, licitacion = "", overrides = {} }) {
   if (!Array.isArray(items) || items.length === 0) {
     throw new InvalidClientError("La cotización necesita al menos un producto.");
@@ -28,7 +28,7 @@ async function buildQuote({ items, client, licitacion = "", overrides = {} }) {
   const multi = items.length > 1;
 
   const lineItems = [];
-  for (const { category, productSlug, quantity = 1, discount = 0 } of items) {
+  for (const { category, productSlug, quantity = 1, discount = 0, variantName } of items) {
     const product = await getProduct(category, productSlug);
     if (!product) {
       throw new ProductNotFoundError(
@@ -43,18 +43,31 @@ async function buildQuote({ items, client, licitacion = "", overrides = {} }) {
       throw new InvalidClientError(`La cantidad cotizada para "${product.title}" debe ser un número mayor a 0.`);
     }
 
+    // Talla/variante opcional: mismo producto (fotos, descripción,
+    // colores y fichas técnicas se comparten), pero precio propio. Si
+    // se pidió una talla que ya no existe (eliminada o renombrada),
+    // se corta acá en vez de cotizar el precio base por error.
+    let variant = null;
+    if (variantName) {
+      variant = (product.variants || []).find((v) => v.name === variantName);
+      if (!variant) {
+        throw new ProductNotFoundError(`La talla "${variantName}" ya no existe para "${product.title}".`);
+      }
+    }
+
     const meta = await getCategory(category);
     // Con más de un producto, el tiempo de entrega de cada uno se detalla
     // en su propia línea (pueden ser distintos entre sí).
     const deliverySuffix = multi ? ` — Entrega: ${product.delivery_time}` : "";
+    const variantSuffix = variant ? ` — Talla: ${variant.name}` : "";
     const lineItem = buildLineItem({
       code: product.code,
-      description: `${product.title} (${meta ? meta.label : category})${deliverySuffix}`,
+      description: `${product.title} (${meta ? meta.label : category})${deliverySuffix}${variantSuffix}`,
       quantity,
-      unitPrice: product.price,
+      unitPrice: variant ? variant.price : product.price,
       discount,
     });
-    lineItems.push({ ...lineItem, product, category, productSlug });
+    lineItems.push({ ...lineItem, product, category, productSlug, variant });
   }
 
   const totals = computeTotals(lineItems, company.ivaRate);
@@ -83,8 +96,8 @@ async function buildQuote({ items, client, licitacion = "", overrides = {} }) {
 
 // Atajo para cotizar un único producto (usado por el botón "Recibir
 // cotización" en la ficha de producto, y por el script de prueba local).
-async function buildQuoteForProduct({ category, productSlug, quantity = 1, discount = 0, client, licitacion, overrides }) {
-  return buildQuote({ items: [{ category, productSlug, quantity, discount }], client, licitacion, overrides });
+async function buildQuoteForProduct({ category, productSlug, quantity = 1, discount = 0, variantName, client, licitacion, overrides }) {
+  return buildQuote({ items: [{ category, productSlug, quantity, discount, variantName }], client, licitacion, overrides });
 }
 
 module.exports = { buildQuote, buildQuoteForProduct, ProductNotFoundError, InvalidClientError, MAX_ITEMS };

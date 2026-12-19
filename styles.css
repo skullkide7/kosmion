@@ -684,6 +684,14 @@ footer { background: var(--brand-soft); padding-top: 72px; }
 .rating-row .stars .icon { width: 15px; height: 15px; }
 .rating-row .count { font-size: 13px; font-weight: 600; color: var(--body); }
 
+.variant-row { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px; }
+.variant-btn {
+  padding: 8px 16px; border-radius: var(--radius-pill); border: 1px solid var(--border);
+  background: #fff; color: var(--ink); font-size: 13.5px; font-weight: 700; cursor: pointer;
+}
+.variant-btn:hover { border-color: var(--brand); }
+.variant-btn.active { background: var(--brand); border-color: var(--brand); color: #fff; }
+
 .price-block { padding: 20px 0 24px; border-top: 1px solid var(--border); }
 .price-block .now { font-size: 34px; font-weight: 800; display: block; }
 .price-block .was-row { display: flex; align-items: center; gap: 10px; margin-top: 6px; }

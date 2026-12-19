@@ -5,26 +5,43 @@
 // TODOS los productos válidos en un solo PDF vía /api/cotizar.
 
 function resolveCartEntries() {
-  return getCart().map((entry) => ({
-    ...entry,
-    product: findProduct(entry.category, entry.productSlug),
-  }));
+  return getCart().map((entry) => {
+    const product = findProduct(entry.category, entry.productSlug);
+    // Si la línea pedía una talla, esta debe seguir existiendo en el
+    // producto; si no (se borró o renombró), se trata como no
+    // disponible en vez de cotizar el precio base por error.
+    const variant = product && entry.variantName ? product.variants.find((v) => v.name === entry.variantName) : null;
+    const variantMissing = Boolean(entry.variantName) && !variant;
+    return { ...entry, product, variant, variantMissing };
+  });
 }
 
 function renderCartItem(entry) {
-  const { category, productSlug, quantity, product } = entry;
+  const { category, productSlug, variantName, quantity, product, variant, variantMissing } = entry;
 
-  if (!product || product.isActive === false) {
+  if (!product || product.isActive === false || variantMissing) {
     return `
       <div class="cart-item unavailable">
         <div class="photo" style="background:var(--border)"><svg class="icon"><use href="#i-shield"/></svg></div>
         <div>
-          <h4>${product ? "Este producto no está disponible para cotización" : "Este producto ya no está disponible"}</h4>
-          <div class="meta">${product ? "Está marcado como offline en el catálogo." : "Puede haber sido eliminado o renombrado en el catálogo."}</div>
+          <h4>${
+            !product
+              ? "Este producto ya no está disponible"
+              : variantMissing
+              ? `La talla "${variantName}" ya no está disponible`
+              : "Este producto no está disponible para cotización"
+          }</h4>
+          <div class="meta">${
+            !product
+              ? "Puede haber sido eliminado o renombrado en el catálogo."
+              : variantMissing
+              ? "Puede haber sido eliminada o renombrada en el catálogo."
+              : "Está marcado como offline en el catálogo."
+          }</div>
         </div>
         <div></div>
         <div></div>
-        <button type="button" class="remove-btn" data-remove data-category="${category}" data-slug="${productSlug}" aria-label="Quitar">
+        <button type="button" class="remove-btn" data-remove data-category="${category}" data-slug="${productSlug}" data-variant="${variantName || ""}" aria-label="Quitar">
           <svg class="icon"><use href="#i-trash"/></svg>
         </button>
       </div>
@@ -32,7 +49,8 @@ function renderCartItem(entry) {
   }
 
   const meta = CONCEPT_META[category];
-  const lineTotal = product.price * quantity;
+  const unitPrice = variant ? variant.price : product.price;
+  const lineTotal = unitPrice * quantity;
   const photo = product.imageUrl
     ? `<img src="${product.imageUrl}" alt="" style="width:100%;height:100%;object-fit:cover;border-radius:inherit;" />`
     : `<svg class="icon"><use href="#${meta.icon}"/></svg>`;
@@ -42,15 +60,15 @@ function renderCartItem(entry) {
       <div class="photo concept-${category}">${photo}</div>
       <div>
         <h4>${product.title}</h4>
-        <div class="meta">${meta.label} · Entrega: ${product.deliveryTime}</div>
+        <div class="meta">${meta.label}${variant ? ` · Talla: ${variant.name}` : ""} · Entrega: ${product.deliveryTime}</div>
       </div>
-      <div class="qty-stepper" data-qty-stepper data-category="${category}" data-slug="${productSlug}">
+      <div class="qty-stepper" data-qty-stepper data-category="${category}" data-slug="${productSlug}" data-variant="${variantName || ""}">
         <button type="button" data-qty-minus aria-label="Restar"><svg class="icon"><use href="#i-minus"/></svg></button>
         <span data-qty-value>${quantity}</span>
         <button type="button" data-qty-plus aria-label="Sumar"><svg class="icon"><use href="#i-plus"/></svg></button>
       </div>
-      <div class="price">${product.price > 0 ? CLP.format(lineTotal) : "Pendiente de cotización"}${product.price > 0 ? '<span class="iva-note" style="display:block;">+ IVA</span>' : ""}</div>
-      <button type="button" class="remove-btn" data-remove data-category="${category}" data-slug="${productSlug}" aria-label="Quitar">
+      <div class="price">${unitPrice > 0 ? CLP.format(lineTotal) : "Pendiente de cotización"}${unitPrice > 0 ? '<span class="iva-note" style="display:block;">+ IVA</span>' : ""}</div>
+      <button type="button" class="remove-btn" data-remove data-category="${category}" data-slug="${productSlug}" data-variant="${variantName || ""}" aria-label="Quitar">
         <svg class="icon"><use href="#i-trash"/></svg>
       </button>
     </div>
@@ -74,8 +92,8 @@ function renderCartPage() {
     return;
   }
 
-  const validEntries = entries.filter((e) => e.product && e.product.isActive !== false);
-  const subtotal = validEntries.reduce((sum, e) => sum + e.product.price * e.quantity, 0);
+  const validEntries = entries.filter((e) => e.product && e.product.isActive !== false && !e.variantMissing);
+  const subtotal = validEntries.reduce((sum, e) => sum + (e.variant ? e.variant.price : e.product.price) * e.quantity, 0);
   const iva = Math.round(subtotal * 0.19);
   const total = subtotal + iva;
 
@@ -115,22 +133,22 @@ function renderCartPage() {
 function wireCartEvents(entries) {
   document.querySelectorAll("[data-remove]").forEach((btn) => {
     btn.addEventListener("click", () => {
-      removeFromCart(btn.dataset.category, btn.dataset.slug);
+      removeFromCart(btn.dataset.category, btn.dataset.slug, btn.dataset.variant || undefined);
       renderCartPage();
     });
   });
 
   document.querySelectorAll("[data-qty-stepper]").forEach((stepper) => {
-    const { category, slug } = stepper.dataset;
+    const { category, slug, variant } = stepper.dataset;
     const valueEl = stepper.querySelector("[data-qty-value]");
     stepper.querySelector("[data-qty-minus]").addEventListener("click", () => {
       const next = Math.max(1, parseInt(valueEl.textContent, 10) - 1);
-      setCartQuantity(category, slug, next);
+      setCartQuantity(category, slug, next, variant || undefined);
       renderCartPage();
     });
     stepper.querySelector("[data-qty-plus]").addEventListener("click", () => {
       const next = parseInt(valueEl.textContent, 10) + 1;
-      setCartQuantity(category, slug, next);
+      setCartQuantity(category, slug, next, variant || undefined);
       renderCartPage();
     });
   });
@@ -148,8 +166,8 @@ function wireCartEvents(entries) {
     }
 
     const validItems = entries
-      .filter((e) => e.product && e.product.isActive !== false)
-      .map((e) => ({ category: e.category, productSlug: e.productSlug, quantity: e.quantity }));
+      .filter((e) => e.product && e.product.isActive !== false && !e.variantMissing)
+      .map((e) => ({ category: e.category, productSlug: e.productSlug, quantity: e.quantity, variantName: e.variantName }));
 
     if (validItems.length === 0) {
       msg.textContent = "No hay productos disponibles para cotizar.";

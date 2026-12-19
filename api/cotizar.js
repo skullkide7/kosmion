@@ -61,13 +61,14 @@ function validatePayload(body) {
     const category = clean(it.category);
     const productSlug = clean(it.productSlug);
     const quantity = Number(it.quantity) || 1;
+    const variantName = it.variantName != null ? clean(it.variantName) : undefined;
     if (!category || !productSlug) {
       throw new InvalidClientError("Cada producto necesita categoría y slug.");
     }
     if (!Number.isFinite(quantity) || quantity <= 0 || quantity > MAX_QUANTITY) {
       throw new InvalidClientError(`La cantidad debe ser un número entre 1 y ${MAX_QUANTITY}.`);
     }
-    return { category, productSlug, quantity: Math.floor(quantity) };
+    return { category, productSlug, quantity: Math.floor(quantity), variantName: variantName || undefined };
   });
 
   if (!client || typeof client !== "object") {

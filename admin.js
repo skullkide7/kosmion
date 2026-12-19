@@ -21,6 +21,7 @@ let CATALOG = { categories: [], products: [] };
 let editingProductId = null;
 let pendingImageUrl = null;
 let pendingDatasheets = []; // [{ name, url }], cantidad libre
+let pendingVariants = []; // [{ name, originalPrice }], tallas opcionales
 let editingCategorySlug = null;
 let pendingCategoryImageUrl = null;
 
@@ -419,9 +420,9 @@ function setProductSort(column) {
 function renderProductTableHead() {
   const thead = document.getElementById("productTableHead");
   const cols = [
+    { key: "sku", label: "SKU" },
     { key: null, label: "Foto" },
     { key: "title", label: "Producto" },
-    { key: "sku", label: "SKU" },
     { key: "categoria", label: "Categoría" },
     { key: "precio", label: "Precio" },
     { key: "entrega", label: "Entrega" },
@@ -452,9 +453,9 @@ function renderProducts() {
         : `<div class="admin-product-thumb-icon cat-color-${cat ? cat.color : "gray"}"><svg class="icon"><use href="#${cat ? cat.icon : "i-gear"}"/></svg></div>`;
       return `
         <tr data-product-id="${p.id}">
+          <td style="color:var(--body);font-size:12.5px;">${p.code}</td>
           <td>${thumb}</td>
           <td><a href="/${p.category_slug}/${p.slug}" target="_blank" rel="noopener" class="admin-product-link"><strong>${p.title}</strong></a></td>
-          <td style="color:var(--body);font-size:12.5px;">${p.code}</td>
           <td>${cat ? cat.label : p.category_slug}</td>
           <td>${
             Number(p.price) > 0
@@ -515,6 +516,8 @@ function openProductForm(product) {
   editingProductId = product ? product.id : null;
   pendingImageUrl = product ? product.image_url : null;
   pendingDatasheets = product && Array.isArray(product.datasheets) ? [...product.datasheets] : [];
+  pendingVariants =
+    product && Array.isArray(product.variants) ? product.variants.map((v) => ({ name: v.name, originalPrice: v.originalPrice })) : [];
   const wrap = document.getElementById("productFormWrap");
 
   wrap.innerHTML = `
@@ -555,6 +558,15 @@ function openProductForm(product) {
       <input type="file" id="pfDatasheets" accept="application/pdf" multiple />
       <p class="quote-form-msg" id="pfDatasheetsMsg"></p>
 
+      <label>Tallas (opcional) — precio propio por talla; sin ninguna, el producto usa el precio de arriba</label>
+      <div id="pfVariantsList"></div>
+      <div class="row2">
+        <input type="text" id="pfVariantName" placeholder="Nombre de la talla (ej: S, M, 42)" />
+        <input type="number" id="pfVariantPrice" min="0" placeholder="Precio original de esa talla (CLP)" />
+      </div>
+      <button type="button" class="btn btn-outline" id="pfAddVariant" style="margin-bottom:8px;">+ Agregar talla</button>
+      <p class="quote-form-msg" id="pfVariantsMsg"></p>
+
       <div class="btn-row" style="display:flex; gap:10px;">
         <button type="submit" class="btn btn-primary">${product ? "Guardar cambios" : "Crear producto"}</button>
         <button type="button" class="btn btn-outline" id="cancelProductForm">Cancelar</button>
@@ -566,11 +578,14 @@ function openProductForm(product) {
   document.getElementById("pfPhoto").addEventListener("change", handlePhotoChange);
   document.getElementById("pfDatasheets").addEventListener("change", handleDatasheetsChange);
   renderDatasheetsList();
+  document.getElementById("pfAddVariant").addEventListener("click", handleAddVariant);
+  renderVariantsList();
   document.getElementById("cancelProductForm").addEventListener("click", () => {
     wrap.innerHTML = "";
     editingProductId = null;
     pendingImageUrl = null;
     pendingDatasheets = [];
+    pendingVariants = [];
   });
   document.getElementById("productForm").addEventListener("submit", handleProductSubmit);
 }
@@ -654,6 +669,56 @@ async function handleDatasheetsChange(e) {
   }
 }
 
+function renderVariantsList() {
+  const list = document.getElementById("pfVariantsList");
+  if (!list) return;
+  list.innerHTML = pendingVariants.length
+    ? pendingVariants
+        .map(
+          (v, i) => `
+            <div class="datasheet-row">
+              <span>${v.name} — ${CLP.format(v.originalPrice)}</span>
+              <button type="button" class="icon-btn danger" data-remove-variant="${i}" aria-label="Quitar talla"><svg class="icon"><use href="#i-trash"/></svg></button>
+            </div>
+          `
+        )
+        .join("")
+    : `<p style="color:var(--body-soft);font-size:13px;margin:0 0 8px;">Sin tallas: este producto usa un solo precio.</p>`;
+
+  list.querySelectorAll("[data-remove-variant]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      pendingVariants.splice(Number(btn.dataset.removeVariant), 1);
+      renderVariantsList();
+    });
+  });
+}
+
+function handleAddVariant() {
+  const nameInput = document.getElementById("pfVariantName");
+  const priceInput = document.getElementById("pfVariantPrice");
+  const msg = document.getElementById("pfVariantsMsg");
+  const name = nameInput.value.trim();
+  const originalPrice = Number(priceInput.value);
+
+  if (!name) {
+    msg.textContent = "Ingresa el nombre de la talla.";
+    msg.className = "quote-form-msg error";
+    return;
+  }
+  if (!Number.isFinite(originalPrice) || originalPrice < 0) {
+    msg.textContent = "El precio de la talla debe ser un número mayor o igual a 0.";
+    msg.className = "quote-form-msg error";
+    return;
+  }
+
+  pendingVariants.push({ name, originalPrice });
+  nameInput.value = "";
+  priceInput.value = "";
+  msg.textContent = "";
+  msg.className = "quote-form-msg";
+  renderVariantsList();
+}
+
 async function handlePhotoChange(e) {
   const file = e.target.files[0];
   if (!file) return;
@@ -704,6 +769,7 @@ async function handleProductSubmit(e) {
     imageUrl: pendingImageUrl,
     stock: document.getElementById("pfStock").value,
     datasheets: pendingDatasheets,
+    variants: pendingVariants,
   };
 
   const data = editingProductId
@@ -715,6 +781,7 @@ async function handleProductSubmit(e) {
     editingProductId = null;
     pendingImageUrl = null;
     pendingDatasheets = [];
+    pendingVariants = [];
     await loadCatalog();
     render();
   } else {

@@ -25,6 +25,27 @@ function parseDatasheets(value) {
     .map((d) => ({ name: String(d.name || "Ficha técnica").trim().slice(0, 200), url: d.url }));
 }
 
+// Tallas/variantes: opcionales, lista libre de { name, originalPrice }.
+// Vacía (default) = el producto usa un solo precio, igual que antes.
+// El mismo descuento del producto se le aplica a cada talla al leer.
+function parseVariants(value) {
+  if (value == null) return [];
+  if (!Array.isArray(value)) {
+    throw new Error("Las tallas deben ser una lista.");
+  }
+  return value.map((v) => {
+    const name = String(v?.name || "").trim();
+    const originalPrice = Number(v?.originalPrice);
+    if (!name) {
+      throw new Error("Cada talla necesita un nombre.");
+    }
+    if (!Number.isFinite(originalPrice) || originalPrice < 0) {
+      throw new Error(`El precio de la talla "${name}" debe ser un número mayor o igual a 0.`);
+    }
+    return { name: name.slice(0, 60), originalPrice };
+  });
+}
+
 function parsePayload(body) {
   const originalPrice = Number(body.originalPrice);
   const discountPercent = body.discountPercent === "" || body.discountPercent == null ? 0 : Number(body.discountPercent);
@@ -44,6 +65,7 @@ function parsePayload(body) {
     imageUrl: body.imageUrl || null,
     stock: parseStock(body.stock),
     datasheets: parseDatasheets(body.datasheets),
+    variants: parseVariants(body.variants),
   };
 }
 
@@ -82,6 +104,7 @@ module.exports = async (req, res) => {
       if (body.isActive != null) fields.isActive = Boolean(body.isActive);
       if (body.stock !== undefined) fields.stock = parseStock(body.stock);
       if (body.datasheets !== undefined) fields.datasheets = parseDatasheets(body.datasheets);
+      if (body.variants !== undefined) fields.variants = parseVariants(body.variants);
       if (body.originalPrice != null) {
         const v = Number(body.originalPrice);
         if (!Number.isFinite(v) || v < 0) throw new Error("El precio original debe ser un número mayor o igual a 0 (0 = pendiente de cotización).");

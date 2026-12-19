@@ -21,6 +21,25 @@ function discountLabel(product) {
   return "40%";
 }
 
+// Arma el contenido del bloque de precio a partir de un objeto
+// {price, originalPrice} — puede ser el producto mismo o la talla
+// elegida, ambos comparten esa forma (ver normalizeProduct).
+function priceBlockHtml(priceInfo) {
+  const oldPrice = oldPriceFor(priceInfo);
+  return `
+    <span class="now">${formatPrice(priceInfo.price)}</span>
+    ${
+      priceInfo.price > 0
+        ? `<span class="iva-note">Precio neto + IVA (19%)</span>
+        <div class="was-row">
+          <span class="was">${CLP.format(oldPrice)}</span>
+          <span class="off">-${discountLabel(priceInfo)}</span>
+        </div>`
+        : ""
+    }
+  `;
+}
+
 function photoOrBadge(product, meta) {
   if (product.imageUrl) {
     return `<img src="${product.imageUrl}" alt="" style="width:100%;height:100%;object-fit:cover;border-radius:inherit;" />`;
@@ -67,7 +86,9 @@ function renderCategoryPage() {
           ${
             p.isActive === false
               ? `<span class="quick-add-offline" title="No disponible para cotización">OFFLINE</span>`
-              : `<button type="button" class="quick-add-btn" data-category="${slug}" data-slug="${productSlug(p)}" aria-label="Añadir a mi cotización">
+              : `<button type="button" class="quick-add-btn" data-category="${slug}" data-slug="${productSlug(p)}" data-variant="${
+                  p.variants && p.variants.length > 0 ? p.variants[0].name : ""
+                }" aria-label="Añadir a mi cotización">
             <svg class="icon"><use href="#i-cart"/></svg>
           </button>`
           }
@@ -96,7 +117,7 @@ function renderCategoryPage() {
 
   root.querySelectorAll(".quick-add-btn").forEach((btn) => {
     btn.addEventListener("click", () => {
-      addToCart(btn.dataset.category, btn.dataset.slug, 1);
+      addToCart(btn.dataset.category, btn.dataset.slug, 1, btn.dataset.variant || undefined);
       showToast("Agregado a tu cotización");
     });
   });
@@ -123,7 +144,11 @@ function renderProductPage() {
 
   document.title = `${product.title} — Kosmion`;
 
-  const oldPrice = oldPriceFor(product);
+  const hasVariants = Array.isArray(product.variants) && product.variants.length > 0;
+  // Tallas: opcionales. Sin ninguna, el producto se comporta
+  // exactamente igual que antes (un solo precio, sin fila de botones).
+  // Con tallas, la primera queda elegida por defecto.
+  let selectedVariantIndex = 0;
   const specs = CONCEPT_SPECS[slug] || [];
   const code = productCode(product);
   const mainPhoto = product.imageUrl
@@ -161,18 +186,20 @@ function renderProductPage() {
           </span>
           <p style="color:var(--body);margin:14px 0 0;line-height:1.6;font-size:15px;">${product.description}</p>
 
-          <div class="price-block">
-            <span class="now">${formatPrice(product.price)}</span>
-            ${
-              product.price > 0
-                ? `<span class="iva-note">Precio neto + IVA (19%)</span>
-                <div class="was-row">
-                  <span class="was">${CLP.format(oldPrice)}</span>
-                  <span class="off">-${discountLabel(product)}</span>
+          ${
+            hasVariants
+              ? `<div class="variant-row" id="variantRow">
+                  ${product.variants
+                    .map(
+                      (v, i) =>
+                        `<button type="button" class="variant-btn${i === 0 ? " active" : ""}" data-variant-index="${i}">${v.name}</button>`
+                    )
+                    .join("")}
                 </div>`
-                : ""
-            }
-          </div>
+              : ""
+          }
+
+          <div class="price-block" id="priceBlock">${priceBlockHtml(hasVariants ? product.variants[0] : product)}</div>
           ${product.stock > 0 ? `<p class="stock-note">Stock disponible: ${product.stock} unidad${product.stock === 1 ? "" : "es"}</p>` : ""}
 
           <div class="buy-row">
@@ -255,6 +282,17 @@ function renderProductPage() {
     });
   });
 
+  if (hasVariants) {
+    document.querySelectorAll(".variant-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        selectedVariantIndex = Number(btn.dataset.variantIndex);
+        document.querySelectorAll(".variant-btn").forEach((b) => b.classList.remove("active"));
+        btn.classList.add("active");
+        document.getElementById("priceBlock").innerHTML = priceBlockHtml(product.variants[selectedVariantIndex]);
+      });
+    });
+  }
+
   // Formulario "Cotizar ahora" y botón de carrito: no existen en el DOM
   // si el producto está offline (ver action-stack más arriba).
   if (product.isActive !== false) {
@@ -284,7 +322,14 @@ function renderProductPage() {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          items: [{ category: slug, productSlug: prodSlug, quantity: qty }],
+          items: [
+            {
+              category: slug,
+              productSlug: prodSlug,
+              quantity: qty,
+              variantName: hasVariants ? product.variants[selectedVariantIndex].name : undefined,
+            },
+          ],
           client: { name: company, contactName: contact, email, phone, rut },
         }),
       });
@@ -308,8 +353,9 @@ function renderProductPage() {
   // Botón: Añadir a mi lista de cotizaciones (carrito)
   document.getElementById("addToCartBtn").addEventListener("click", () => {
     const qty = parseInt(qtyValue.textContent, 10) || 1;
-    addToCart(slug, prodSlug, qty);
-    showToast(`Agregado a tu cotización (${qty} × ${product.title})`);
+    const variantName = hasVariants ? product.variants[selectedVariantIndex].name : undefined;
+    addToCart(slug, prodSlug, qty, variantName);
+    showToast(`Agregado a tu cotización (${qty} × ${product.title}${variantName ? ` — ${variantName}` : ""})`);
   });
   } // product.isActive !== false
 

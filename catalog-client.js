@@ -68,6 +68,7 @@ function findProduct(categorySlug, slug) {
 }
 
 function normalizeProduct(row) {
+  const discountPercent = Number(row.discount_percent);
   return {
     id: row.id,
     slug: row.slug,
@@ -75,7 +76,7 @@ function normalizeProduct(row) {
     title: row.title,
     description: row.description,
     price: row.price,
-    originalPrice: Number(row.discount_percent) > 0 ? row.original_price : null,
+    originalPrice: discountPercent > 0 ? row.original_price : null,
     rating: Number(row.rating),
     reviews: row.reviews,
     deliveryTime: row.delivery_time,
@@ -84,6 +85,15 @@ function normalizeProduct(row) {
     isActive: row.is_active !== false,
     stock: row.stock != null ? Number(row.stock) : null,
     datasheets: Array.isArray(row.datasheets) ? row.datasheets : [],
+    // Tallas opcionales: misma forma que el producto (price/originalPrice)
+    // para poder reusar oldPriceFor()/discountLabel() tal cual con ellas.
+    variants: Array.isArray(row.variants)
+      ? row.variants.map((v) => ({
+          name: v.name,
+          price: v.price,
+          originalPrice: discountPercent > 0 ? v.originalPrice : null,
+        }))
+      : [],
   };
 }
 
