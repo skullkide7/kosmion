@@ -69,6 +69,7 @@ function renderProductCard(p) {
           ${priceInfo.price > 0 ? `<span class="iva-note">+ IVA</span>` : ""}
           ${priceInfo.price > 0 && priceInfo.originalPrice ? `<span class="was">${CLP.format(priceInfo.originalPrice)}</span><span class="off">-${discountPct}%</span>` : ""}
         </div>
+        <span class="product-cta">Cotizar <svg class="icon"><use href="#i-arrow"/></svg></span>
       </a>
       ${
         p.isActive === false
