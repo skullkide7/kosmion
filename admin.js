@@ -539,14 +539,21 @@ function openProductForm(product) {
       <label>Precio original (CLP, neto — sin IVA) — deja 0 para "pendiente de cotización"</label>
       <input type="number" id="pfOriginalPrice" min="0" value="${product ? product.original_price : ""}" required />
 
-      <label>Tallas (opcional) — precio propio por talla; sin ninguna, el producto usa el precio de arriba</label>
-      <div id="pfVariantsList"></div>
-      <div class="row2">
-        <input type="text" id="pfVariantName" placeholder="Nombre de la talla (ej: S, M, 42)" />
-        <input type="number" id="pfVariantPrice" min="0" placeholder="Precio original de esa talla (CLP)" />
+      <label class="checkbox-label">
+        <input type="checkbox" id="pfHasVariants" ${pendingVariants.length > 0 ? "checked" : ""} />
+        ¿Este producto tiene tallas?
+      </label>
+
+      <div id="pfVariantsSection" style="display:${pendingVariants.length > 0 ? "block" : "none"};">
+        <label>Tallas — precio propio por talla</label>
+        <div id="pfVariantsList"></div>
+        <div class="row2">
+          <input type="text" id="pfVariantName" placeholder="Nombre de la talla (ej: S, M, 42)" />
+          <input type="number" id="pfVariantPrice" min="0" placeholder="Precio original de esa talla (CLP)" />
+        </div>
+        <button type="button" class="btn btn-outline" id="pfAddVariant" style="margin-bottom:8px;">+ Agregar talla</button>
+        <p class="quote-form-msg" id="pfVariantsMsg"></p>
       </div>
-      <button type="button" class="btn btn-outline" id="pfAddVariant" style="margin-bottom:8px;">+ Agregar talla</button>
-      <p class="quote-form-msg" id="pfVariantsMsg"></p>
 
       <label>Descuento (%) — se aplica por igual al precio original y al de cada talla</label>
       <input type="number" id="pfDiscount" min="0" max="95" value="${product ? product.discount_percent : 0}" />
@@ -575,6 +582,23 @@ function openProductForm(product) {
   renderDatasheetsList();
   document.getElementById("pfAddVariant").addEventListener("click", handleAddVariant);
   renderVariantsList();
+
+  const hasVariantsCheckbox = document.getElementById("pfHasVariants");
+  const originalPriceInput = document.getElementById("pfOriginalPrice");
+  const variantsSection = document.getElementById("pfVariantsSection");
+  function syncVariantsToggle() {
+    originalPriceInput.disabled = hasVariantsCheckbox.checked;
+    variantsSection.style.display = hasVariantsCheckbox.checked ? "block" : "none";
+  }
+  hasVariantsCheckbox.addEventListener("change", () => {
+    if (!hasVariantsCheckbox.checked) {
+      pendingVariants = [];
+      renderVariantsList();
+    }
+    syncVariantsToggle();
+  });
+  syncVariantsToggle();
+
   document.getElementById("cancelProductForm").addEventListener("click", () => {
     wrap.innerHTML = "";
     editingProductId = null;
