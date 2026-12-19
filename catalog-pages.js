@@ -70,7 +70,14 @@ function renderCategoryPage() {
   const items = PRODUCTS.filter((p) => p.concept === slug);
   const cardsHtml = items
     .map((p) => {
-      const oldPrice = oldPriceFor(p);
+      const priceInfo = listingPriceInfo(p);
+      const oldPrice = oldPriceFor(priceInfo);
+      // El agregado rápido debe coincidir con el precio mostrado en la
+      // tarjeta: si hay tallas, la más barata (la misma de "Desde").
+      const quickAddVariant =
+        p.variants && p.variants.length > 0
+          ? p.variants.reduce((min, v) => (v.price < min.price ? v : min), p.variants[0]).name
+          : "";
       return `
         <div class="product-card-wrap">
           <a class="product-card" href="/${slug}/${productSlug(p)}">
@@ -79,16 +86,15 @@ function renderCategoryPage() {
             </div>
             <h4>${p.title}</h4>
             <div class="product-price-row">
-              <span class="now">${formatPrice(p.price)}</span>
-              ${p.price > 0 ? `<span class="iva-note">+ IVA</span><span class="was">${CLP.format(oldPrice)}</span><span class="off">-${discountLabel(p)}</span>` : ""}
+              ${priceInfo.isFrom && priceInfo.price > 0 ? `<span class="from-label">Desde</span>` : ""}
+              <span class="now">${formatPrice(priceInfo.price)}</span>
+              ${priceInfo.price > 0 ? `<span class="iva-note">+ IVA</span><span class="was">${CLP.format(oldPrice)}</span><span class="off">-${discountLabel(priceInfo)}</span>` : ""}
             </div>
           </a>
           ${
             p.isActive === false
               ? `<span class="quick-add-offline" title="No disponible para cotización">OFFLINE</span>`
-              : `<button type="button" class="quick-add-btn" data-category="${slug}" data-slug="${productSlug(p)}" data-variant="${
-                  p.variants && p.variants.length > 0 ? p.variants[0].name : ""
-                }" aria-label="Añadir a mi cotización">
+              : `<button type="button" class="quick-add-btn" data-category="${slug}" data-slug="${productSlug(p)}" data-variant="${quickAddVariant}" aria-label="Añadir a mi cotización">
             <svg class="icon"><use href="#i-cart"/></svg>
           </button>`
           }

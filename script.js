@@ -9,6 +9,19 @@ function formatPrice(price) {
   return price > 0 ? CLP.format(price) : "Pendiente de cotización";
 }
 
+// Precio a mostrar en un listado (home, grilla de categoría), donde
+// todavía no se ha elegido ninguna talla: si el producto tiene tallas,
+// es el de la más barata, con isFrom=true para anteponer "Desde". El
+// precio "original" del producto (precio sin tallas) nunca se usa acá
+// una vez que hay tallas, aunque siga guardado en la base de datos.
+function listingPriceInfo(p) {
+  if (p.variants && p.variants.length > 0) {
+    const cheapest = p.variants.reduce((min, v) => (v.price < min.price ? v : min), p.variants[0]);
+    return { price: cheapest.price, originalPrice: cheapest.originalPrice, isFrom: true };
+  }
+  return { price: p.price, originalPrice: p.originalPrice, isFrom: false };
+}
+
 function renderStars(rating) {
   let html = "";
   for (let i = 1; i <= 5; i++) {
@@ -26,7 +39,8 @@ function renderStars(rating) {
 
 function renderProductCard(p) {
   const meta = CONCEPT_META[p.concept] || { icon: "i-gear", label: p.concept, color: "gray" };
-  const discountPct = p.originalPrice ? Math.round((1 - p.price / p.originalPrice) * 100) : null;
+  const priceInfo = listingPriceInfo(p);
+  const discountPct = priceInfo.originalPrice ? Math.round((1 - priceInfo.price / priceInfo.originalPrice) * 100) : null;
   const photo = p.imageUrl
     ? `<img src="${p.imageUrl}" alt="" style="width:100%;height:100%;object-fit:cover;border-radius:inherit;" />`
     : `<span class="letter-badge">${p.title.charAt(0).toUpperCase()}</span><svg class="icon"><use href="#${meta.icon}"/></svg>`;
@@ -43,9 +57,10 @@ function renderProductCard(p) {
         <span class="count">${p.rating.toFixed(1)} (${p.reviews})</span>
       </div>
       <div class="product-price-row">
-        <span class="now">${formatPrice(p.price)}</span>
-        ${p.price > 0 ? `<span class="iva-note">+ IVA</span>` : ""}
-        ${p.price > 0 && p.originalPrice ? `<span class="was">${CLP.format(p.originalPrice)}</span><span class="off">-${discountPct}%</span>` : ""}
+        ${priceInfo.isFrom && priceInfo.price > 0 ? `<span class="from-label">Desde</span>` : ""}
+        <span class="now">${formatPrice(priceInfo.price)}</span>
+        ${priceInfo.price > 0 ? `<span class="iva-note">+ IVA</span>` : ""}
+        ${priceInfo.price > 0 && priceInfo.originalPrice ? `<span class="was">${CLP.format(priceInfo.originalPrice)}</span><span class="off">-${discountPct}%</span>` : ""}
       </div>
     </a>
   `;
