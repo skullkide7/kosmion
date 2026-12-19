@@ -279,6 +279,10 @@ header.site-header {
   animation: catalog-scroll 150s linear infinite;
 }
 .product-marquee:hover .product-track { animation-play-state: paused; }
+/* La tarjeta va envuelta en .product-card-wrap (para poder poner el
+   botón de agregado rápido fuera del <a>); el tamaño del ítem del
+   carrusel pasa a fijarse acá en vez de en .product-card. */
+.product-track > .product-card-wrap { flex: 0 0 240px; }
 
 @keyframes catalog-scroll {
   from { transform: translateX(0); }
@@ -286,7 +290,6 @@ header.site-header {
 }
 
 .product-card {
-  flex: 0 0 240px;
   display: flex;
   flex-direction: column;
   gap: 10px;
@@ -400,7 +403,7 @@ header.site-header {
 }
 
 @media (max-width: 620px) {
-  .product-card { flex-basis: 200px; }
+  .product-track > .product-card-wrap { flex-basis: 200px; }
   .product-photo { height: 150px; }
 }
 

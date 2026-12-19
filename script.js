@@ -44,25 +44,40 @@ function renderProductCard(p) {
   const photo = p.imageUrl
     ? `<img src="${p.imageUrl}" alt="" style="width:100%;height:100%;object-fit:cover;border-radius:inherit;" />`
     : `<span class="letter-badge">${p.title.charAt(0).toUpperCase()}</span><svg class="icon"><use href="#${meta.icon}"/></svg>`;
+  // El agregado rápido debe coincidir con el precio mostrado ("Desde"):
+  // si hay tallas, la más barata.
+  const quickAddVariant =
+    p.variants && p.variants.length > 0
+      ? p.variants.reduce((min, v) => (v.price < min.price ? v : min), p.variants[0]).name
+      : "";
   return `
-    <a class="product-card" href="/${p.concept}/${productSlug(p)}">
-      <div class="product-photo cat-color-${meta.color}">
-        ${photo}
-      </div>
-      <span class="product-concept-tag">${meta.label}</span>
-      <h4>${p.title}</h4>
-      <p class="product-desc">${p.description}</p>
-      <div class="product-stars">
-        ${renderStars(p.rating)}
-        <span class="count">${p.rating.toFixed(1)} (${p.reviews})</span>
-      </div>
-      <div class="product-price-row">
-        ${priceInfo.isFrom && priceInfo.price > 0 ? `<span class="from-label">Desde</span>` : ""}
-        <span class="now">${formatPrice(priceInfo.price)}</span>
-        ${priceInfo.price > 0 ? `<span class="iva-note">+ IVA</span>` : ""}
-        ${priceInfo.price > 0 && priceInfo.originalPrice ? `<span class="was">${CLP.format(priceInfo.originalPrice)}</span><span class="off">-${discountPct}%</span>` : ""}
-      </div>
-    </a>
+    <div class="product-card-wrap">
+      <a class="product-card" href="/${p.concept}/${productSlug(p)}">
+        <div class="product-photo cat-color-${meta.color}">
+          ${photo}
+        </div>
+        <span class="product-concept-tag">${meta.label}</span>
+        <h4>${p.title}</h4>
+        <p class="product-desc">${p.description}</p>
+        <div class="product-stars">
+          ${renderStars(p.rating)}
+          <span class="count">${p.rating.toFixed(1)} (${p.reviews})</span>
+        </div>
+        <div class="product-price-row">
+          ${priceInfo.isFrom && priceInfo.price > 0 ? `<span class="from-label">Desde</span>` : ""}
+          <span class="now">${formatPrice(priceInfo.price)}</span>
+          ${priceInfo.price > 0 ? `<span class="iva-note">+ IVA</span>` : ""}
+          ${priceInfo.price > 0 && priceInfo.originalPrice ? `<span class="was">${CLP.format(priceInfo.originalPrice)}</span><span class="off">-${discountPct}%</span>` : ""}
+        </div>
+      </a>
+      ${
+        p.isActive === false
+          ? `<span class="quick-add-offline" title="No disponible para cotización">OFFLINE</span>`
+          : `<button type="button" class="quick-add-btn" data-category="${p.concept}" data-slug="${productSlug(p)}" data-variant="${quickAddVariant}" aria-label="Añadir a mi cotización">
+            <svg class="icon"><use href="#i-cart"/></svg>
+          </button>`
+      }
+    </div>
   `;
 }
 
@@ -72,6 +87,13 @@ function renderHomeCatalogSections() {
     const cardsHtml = PRODUCTS.map(renderProductCard).join("");
     // Duplicado una vez para que el loop de CSS (translateX(-50%)) sea parejo.
     productTrack.innerHTML = cardsHtml + cardsHtml;
+
+    productTrack.querySelectorAll(".quick-add-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        addToCart(btn.dataset.category, btn.dataset.slug, 1, btn.dataset.variant || undefined);
+        showToast("Agregado a tu cotización");
+      });
+    });
   }
 
   const categoryGrid = document.getElementById("categoryGrid");
