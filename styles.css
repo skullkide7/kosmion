@@ -409,6 +409,8 @@ header.site-header {
 
 /* ---------- Generic section ---------- */
 section { padding: 10px 0; }
+/* Oculta sin borrar el marcado (para poder reactivar fácil más adelante). */
+.hidden-section { display: none !important; }
 main > section + section { margin-top: 48px; }
 /* El carrusel A-Z no es precedido por otra section (va después de la
    franja de logos), así que no recibe el margin-top de arriba: se le
