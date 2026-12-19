@@ -536,16 +536,20 @@ function openProductForm(product) {
       <input type="file" id="pfPhoto" accept="image/png,image/jpeg,image/webp,image/gif" />
       <p class="quote-form-msg" id="pfPhotoMsg"></p>
 
+      <label>Precio original (CLP, neto — sin IVA) — deja 0 para "pendiente de cotización"</label>
+      <input type="number" id="pfOriginalPrice" min="0" value="${product ? product.original_price : ""}" required />
+
+      <label>Tallas (opcional) — precio propio por talla; sin ninguna, el producto usa el precio de arriba</label>
+      <div id="pfVariantsList"></div>
       <div class="row2">
-        <div>
-          <label>Precio original (CLP, neto — sin IVA) — deja 0 para "pendiente de cotización"</label>
-          <input type="number" id="pfOriginalPrice" min="0" value="${product ? product.original_price : ""}" required />
-        </div>
-        <div>
-          <label>Descuento (%)</label>
-          <input type="number" id="pfDiscount" min="0" max="95" value="${product ? product.discount_percent : 0}" />
-        </div>
+        <input type="text" id="pfVariantName" placeholder="Nombre de la talla (ej: S, M, 42)" />
+        <input type="number" id="pfVariantPrice" min="0" placeholder="Precio original de esa talla (CLP)" />
       </div>
+      <button type="button" class="btn btn-outline" id="pfAddVariant" style="margin-bottom:8px;">+ Agregar talla</button>
+      <p class="quote-form-msg" id="pfVariantsMsg"></p>
+
+      <label>Descuento (%) — se aplica por igual al precio original y al de cada talla</label>
+      <input type="number" id="pfDiscount" min="0" max="95" value="${product ? product.discount_percent : 0}" />
 
       <label>Plazo de entrega</label>
       <input type="text" id="pfDelivery" placeholder="Ej: 30 días hábiles, Entrega inmediata" value="${product ? product.delivery_time : ""}" required />
@@ -557,15 +561,6 @@ function openProductForm(product) {
       <div id="pfDatasheetsList"></div>
       <input type="file" id="pfDatasheets" accept="application/pdf" multiple />
       <p class="quote-form-msg" id="pfDatasheetsMsg"></p>
-
-      <label>Tallas (opcional) — precio propio por talla; sin ninguna, el producto usa el precio de arriba</label>
-      <div id="pfVariantsList"></div>
-      <div class="row2">
-        <input type="text" id="pfVariantName" placeholder="Nombre de la talla (ej: S, M, 42)" />
-        <input type="number" id="pfVariantPrice" min="0" placeholder="Precio original de esa talla (CLP)" />
-      </div>
-      <button type="button" class="btn btn-outline" id="pfAddVariant" style="margin-bottom:8px;">+ Agregar talla</button>
-      <p class="quote-form-msg" id="pfVariantsMsg"></p>
 
       <div class="btn-row" style="display:flex; gap:10px;">
         <button type="submit" class="btn btn-primary">${product ? "Guardar cambios" : "Crear producto"}</button>
